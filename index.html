@@ -1,0 +1,3804 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>보유 굿즈 리스트</title>
+  <!-- Cropper.js 라이브러리 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+  <!-- html2canvas 라이브러리 (갤러리 이미지 저장용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --border-focus: #818cf8;
+      --text-main: #0f172a;
+      --text-sub: #64748b;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --radius: 10px;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08);
+      --sticky-top-offset: 54px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    html, body {
+      overflow-x: clip;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Pretendard", "Helvetica Neue", sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      padding: 0 16px 200px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1700px;
+      margin: 0 auto;
+    }
+
+    /* 스크롤 내릴 때 나타나는 상단 플로팅 바 */
+    .scroll-floating-bar {
+      position: fixed;
+      top: -60px;
+      left: 0;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      padding: 8px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1200;
+      transition: top 0.25s ease;
+    }
+
+    .scroll-floating-bar.show {
+      top: 0;
+    }
+
+    .floating-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .floating-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    /* 장르 탭 바 */
+    .genre-tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 0 4px 0;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .genre-tab {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-sub);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .genre-tab:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
+
+    .genre-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .genre-tab.drag-over-tab {
+      background: #e0e7ff !important;
+      border-color: var(--primary) !important;
+      color: var(--primary) !important;
+      transform: scale(1.05);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    }
+
+    .genre-tab-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      max-width: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: max-width 0.2s ease, opacity 0.15s ease, margin 0.2s ease;
+      margin-left: 0;
+    }
+
+    .genre-tab:hover .genre-tab-actions {
+      max-width: 60px;
+      opacity: 1;
+      pointer-events: auto;
+      margin-left: 6px;
+    }
+
+    .genre-tab-btn {
+      font-size: 0.72rem;
+      background: rgba(0,0,0,0.15);
+      color: #fff;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .genre-tab-btn:hover {
+      background: var(--danger);
+    }
+
+    .genre-tab.active .genre-tab-btn {
+      background: rgba(255,255,255,0.25);
+    }
+
+    .genre-tab.active .genre-tab-btn:hover {
+      background: var(--danger);
+    }
+
+    .sticky-header-wrapper {
+      position: static;
+      background-color: var(--bg);
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .header-group {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .header-divider {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background-color: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.84rem;
+      transition: all 0.15s ease;
+      min-height: 38px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    button.primary {
+      background-color: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    button.danger-btn {
+      color: var(--danger);
+      border-color: #fca5a5;
+      background-color: #fff;
+    }
+
+    button.danger-btn:hover:not(:disabled) {
+      background-color: #fee2e2;
+      border-color: var(--danger);
+    }
+
+    button.reset-btn {
+      color: #7f1d1d;
+      background-color: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    button.reset-btn:hover:not(:disabled) {
+      background-color: #fee2e2;
+      border-color: #f87171;
+    }
+
+    /* 설정 바 */
+    .settings-bar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 960px) {
+      .settings-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .color-settings-bar, .exchange-settings-bar {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 8px 14px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .color-picker-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      background: #f8fafc;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .color-picker-item:active {
+      cursor: grabbing;
+    }
+
+    .color-picker-item.dragging {
+      opacity: 0.4;
+      background: #e0e7ff;
+    }
+
+    .color-picker-item input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      cursor: pointer;
+      background: none;
+    }
+
+    .color-picker-item input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    .color-picker-item input[type="color"]::-webkit-color-swatch {
+      border: 2px solid rgba(0,0,0,0.1);
+      border-radius: 50%;
+    }
+
+    .char-badge-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      max-width: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: max-width 0.2s ease, opacity 0.15s ease, margin 0.2s ease;
+      margin-left: 0;
+    }
+
+    .color-picker-item:hover .char-badge-actions {
+      max-width: 50px;
+      opacity: 1;
+      pointer-events: auto;
+      margin-left: 4px;
+    }
+
+    .char-badge-btn {
+      background: none;
+      border: none;
+      font-size: 0.72rem;
+      cursor: pointer;
+      color: var(--text-sub);
+      padding: 1px 3px;
+      border-radius: 4px;
+      box-shadow: none;
+      min-height: auto;
+    }
+
+    .char-badge-btn:hover {
+      background: rgba(0,0,0,0.08);
+      color: var(--text-main);
+    }
+
+    .char-badge-btn.delete:hover {
+      color: var(--danger);
+      background: #fee2e2;
+    }
+
+    .rate-input {
+      width: 75px !important;
+      padding: 4px 6px !important;
+      font-size: 0.85rem !important;
+      text-align: right;
+      min-height: 32px !important;
+      height: 32px !important;
+    }
+
+    .currency-select {
+      width: 125px !important;
+      height: 32px !important;
+      padding: 0 4px !important;
+      font-size: 0.84rem !important;
+    }
+
+    .toggle-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .toggle-wrapper input[type="checkbox"] {
+      cursor: pointer;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+    }
+
+    /* 필터 및 통계 바 */
+    .filter-summary-container {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-card, .summary-card {
+      background-color: var(--card-bg);
+      padding: 9px 14px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+    }
+
+    .filter-card {
+      flex: 1;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-card label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .filter-card select, .filter-card input {
+      width: auto;
+      min-width: 105px;
+    }
+
+    .sort-filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .summary-card {
+      gap: 14px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .summary-card.summary-hidden {
+      display: none !important;
+    }
+
+    .summary-item {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .summary-title {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .summary-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .summary-total {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .summary-krw {
+      font-size: 0.86rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    /* 테이블 영역 */
+    .table-container {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      margin-top: 4px;
+      overflow: visible;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      height: 62px;
+    }
+
+    thead th {
+      background-color: #f1f5f9 !important;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      white-space: nowrap;
+      height: 44px;
+      position: sticky;
+      top: var(--sticky-top-offset);
+      z-index: 80;
+      border-top: 1px solid var(--border);
+      border-bottom: 2px solid #cbd5e1 !important;
+      box-shadow: 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      transition: top 0.25s ease;
+    }
+
+    tbody tr {
+      transition: background-color 0.15s;
+    }
+
+    tbody tr.hidden-row {
+      display: none !important;
+    }
+
+    tbody tr.dragging {
+      opacity: 0.4;
+      background-color: #e0e7ff !important;
+    }
+
+    tbody tr.drag-over {
+      border-top: 2px solid var(--primary);
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: #94a3b8;
+      user-select: none;
+      font-size: 1.1rem;
+      text-align: center;
+      width: 32px;
+      touch-action: none;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .row-index {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #64748b;
+      text-align: center;
+      width: 36px;
+      user-select: none;
+    }
+
+    .row-checkbox, #selectAllCheckbox, .item-opened {
+      cursor: pointer;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      display: block;
+      margin: 0 auto;
+    }
+
+    select, input[type="text"], input[type="number"], input[type="date"] {
+      width: 100%;
+      height: 34px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+      font-size: 0.86rem;
+      font-family: inherit;
+      background: rgba(255, 255, 255, 0.95);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .col-char select, .col-cat select, .col-official select, .col-stock select {
+      width: 105px !important;
+      min-width: 105px !important;
+      max-width: 105px !important;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    select {
+      padding-left: 8px;
+      padding-right: 20px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--border-focus);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    }
+
+    .memo-container {
+      position: relative;
+      display: inline-block;
+    }
+
+    .memo-trigger-btn {
+      background: #f1f5f9;
+      color: var(--text-sub);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: none;
+      min-height: auto;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .memo-trigger-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .memo-popup {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      margin-top: 4px;
+      width: 240px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow-lg);
+      padding: 8px;
+      z-index: 900;
+      display: none;
+    }
+
+    .memo-popup.show {
+      display: block;
+    }
+
+    .memo-popup textarea {
+      width: 100%;
+      height: 75px;
+      padding: 6px;
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      resize: vertical;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .memo-popup textarea:focus {
+      border-color: var(--border-focus);
+    }
+
+    .date-cell-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .item-date::placeholder {
+      color: #94a3b8;
+      font-size: 0.75rem;
+    }
+
+    .item-eta {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.95) !important;
+      border-color: var(--border) !important;
+    }
+
+    .item-eta::placeholder {
+      color: #94a3b8;
+      font-size: 0.75rem;
+      font-weight: normal;
+    }
+
+    .item-date.date-hidden,
+    .item-eta.eta-hidden {
+      display: none !important;
+    }
+
+    .price-input-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 100%;
+    }
+
+    .price-input-main {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .price-input-main input.item-price {
+      width: 100%;
+      height: 34px;
+      padding-right: 68px; 
+    }
+
+    .price-input-main.no-krw input.item-price {
+      padding-right: 8px;
+    }
+
+    .item-manual-krw {
+      height: 28px !important;
+      font-size: 0.75rem !important;
+      padding: 0 6px !important;
+      color: #047857;
+      background: #ecfdf5 !important;
+      border-color: #a7f3d0 !important;
+    }
+
+    .item-manual-krw::placeholder {
+      color: #6ee7b7;
+      font-size: 0.7rem;
+    }
+
+    .item-manual-krw.manual-krw-hidden {
+      display: none !important;
+    }
+
+    .krw-badge {
+      position: absolute;
+      right: 4px;
+      font-size: 0.68rem;
+      color: #64748b;
+      font-weight: 700;
+      pointer-events: none;
+      background: #f1f5f9;
+      padding: 2px 4px;
+      border-radius: 4px;
+      white-space: nowrap;
+      border: 1px solid #e2e8f0;
+    }
+
+    .krw-hidden {
+      display: none !important;
+    }
+
+    .date-hidden-col {
+      display: none !important;
+    }
+
+    .image-cell {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      max-height: 52px;
+      margin: 0 auto;
+    }
+
+    .image-preview-wrapper {
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      background-color: rgba(255,255,255,0.8);
+      transition: border-color 0.15s, box-shadow 0.15s;
+      outline: none;
+      padding: 2px;
+      max-height: 52px;
+      user-select: none;
+    }
+
+    .image-preview-wrapper:hover, .image-preview-wrapper:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+    }
+
+    .image-preview-wrapper img {
+      max-height: 48px;
+      max-width: 65px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 4px;
+      display: block;
+    }
+
+    .image-preview-wrapper span {
+      font-size: 0.65rem;
+      color: var(--text-sub);
+      text-align: center;
+      line-height: 1.1;
+      font-weight: 600;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-img-delete {
+      position: absolute !important;
+      top: -6px !important;
+      right: -6px !important;
+      width: 18px !important;
+      height: 18px !important;
+      min-width: 18px !important;
+      max-width: 18px !important;
+      min-height: 18px !important;
+      max-height: 18px !important;
+      background-color: var(--danger) !important;
+      border: 2px solid #ffffff !important;
+      border-radius: 50% !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      cursor: pointer !important;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3) !important;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease, background-color 0.15s ease !important;
+      z-index: 5 !important;
+    }
+
+    .btn-img-delete::before,
+    .btn-img-delete::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 8px;
+      height: 1.8px;
+      background-color: #ffffff;
+      border-radius: 1px;
+    }
+
+    .btn-img-delete::before {
+      transform: translate(-50%, -50%) rotate(45deg);
+    }
+
+    .btn-img-delete::after {
+      transform: translate(-50%, -50%) rotate(-45deg);
+    }
+
+    .image-cell.has-image:hover .btn-img-delete {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .btn-img-delete:hover {
+      background-color: var(--danger-hover) !important;
+    }
+
+    .image-input {
+      display: none;
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .btn-copy {
+      font-size: 0.72rem !important;
+      font-weight: 700 !important;
+      color: var(--primary) !important;
+      background: #eef2ff !important;
+      border: 1px solid #c7d2fe !important;
+      padding: 2px 6px !important;
+      border-radius: 4px !important;
+      box-shadow: none !important;
+      min-height: auto !important;
+      white-space: nowrap !important;
+    }
+
+    .btn-copy:hover {
+      background: var(--primary) !important;
+      color: #fff !important;
+      border-color: var(--primary) !important;
+    }
+
+    .btn-delete-row {
+      color: #94a3b8;
+      border: none;
+      background: none;
+      font-size: 1.05rem;
+      cursor: pointer;
+      padding: 3px;
+      border-radius: 4px;
+      box-shadow: none;
+      min-height: auto;
+      transition: all 0.15s ease;
+    }
+
+    .btn-delete-row:hover {
+      color: var(--danger);
+      background: #fee2e2;
+    }
+
+    /* 갤러리 뷰 / 이미지 보기 모드 */
+    .gallery-container {
+      display: none;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .gallery-container.show {
+      display: grid;
+    }
+
+    .gallery-card {
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      height: 100%;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .gallery-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .gallery-img-box {
+      width: 100%;
+      height: 220px;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      position: relative;
+      padding: 8px;
+      flex-shrink: 0;
+    }
+
+    .gallery-img-box img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 4px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.06);
+    }
+
+    .gallery-index-tag {
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .gallery-badges {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .badge-tag {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.9);
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .gallery-info {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .gallery-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .gallery-event {
+      font-size: 0.78rem;
+      color: var(--primary);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .gallery-meta {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .gallery-price {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      padding-top: 4px;
+    }
+
+    .gallery-krw-text {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-sub);
+    }
+
+    .scroll-buttons-wrapper {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 1500;
+    }
+
+    .scroll-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.15);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transition: all 0.2s ease;
+      opacity: 0.85;
+      padding: 0;
+      min-height: auto;
+    }
+
+    .scroll-btn:hover {
+      background: var(--primary);
+      opacity: 1;
+      transform: translateY(-2px);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: var(--radius);
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s ease;
+      z-index: 2000;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(15, 23, 42, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2500;
+      padding: 16px;
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-content {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 600px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin: auto;
+    }
+
+    .crop-container {
+      max-height: 55vh;
+      height: 400px;
+      background-color: #0f172a;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+    }
+
+    .crop-container img {
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .lightbox-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(15, 23, 42, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2600;
+      padding: 16px;
+      cursor: zoom-out;
+      backdrop-filter: blur(4px);
+    }
+
+    .lightbox-overlay img {
+      max-width: 95vw;
+      max-height: 85vh;
+      border-radius: 8px;
+      box-shadow: var(--shadow-lg);
+      object-fit: contain;
+      margin: auto;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 0 8px 220px;
+      }
+
+      .table-container {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+      }
+
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+
+      thead {
+        display: none !important;
+      }
+
+      tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      tbody tr {
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
+        border: 1px solid var(--border);
+        padding: 14px;
+        display: grid;
+        grid-template-columns: 24px 28px 50px 1fr 1fr 60px;
+        grid-template-rows: auto auto auto auto auto;
+        gap: 8px;
+        align-items: center;
+        height: auto;
+      }
+
+      tbody tr td {
+        padding: 0;
+        border: none;
+        height: auto;
+      }
+
+      td.col-drag {
+        display: none;
+      }
+
+      td.col-idx {
+        grid-column: 1 / 2;
+        grid-row: 1 / 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      td.col-check {
+        grid-column: 2 / 3;
+        grid-row: 1 / 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      td.col-img {
+        grid-column: 3 / 4;
+        grid-row: 1 / 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      td.col-char {
+        grid-column: 4 / 5;
+        grid-row: 1 / 2;
+      }
+
+      td.col-cat {
+        grid-column: 5 / 6;
+        grid-row: 1 / 2;
+      }
+
+      td.col-actions {
+        grid-column: 6 / 7;
+        grid-row: 1 / 2;
+        text-align: right;
+      }
+
+      td.col-official {
+        grid-column: 4 / 5;
+        grid-row: 2 / 3;
+      }
+
+      td.col-stock {
+        grid-column: 5 / 6;
+        grid-row: 2 / 3;
+      }
+
+      td.col-opened {
+        grid-column: 6 / 7;
+        grid-row: 2 / 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-size: 0.72rem;
+        color: var(--text-sub);
+      }
+
+      td.col-date {
+        grid-column: 1 / 4;
+        grid-row: 3 / 4;
+      }
+
+      td.col-event {
+        grid-column: 4 / 7;
+        grid-row: 3 / 4;
+      }
+
+      td.col-event.full-width {
+        grid-column: 1 / 7 !important;
+      }
+
+      td.col-name {
+        grid-column: 1 / 7;
+        grid-row: 4 / 5;
+      }
+
+      td.col-price {
+        grid-column: 1 / 6;
+        grid-row: 5 / 6;
+        margin-top: 4px;
+        border-top: 1px dashed rgba(0,0,0,0.12);
+        padding-top: 8px;
+      }
+
+      td.col-count {
+        grid-column: 6 / 7;
+        grid-row: 5 / 6;
+        margin-top: 4px;
+        border-top: 1px dashed rgba(0,0,0,0.12);
+        padding-top: 8px;
+      }
+
+      .image-cell.has-image .btn-img-delete {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .header-actions button {
+        flex: 1 1 calc(50% - 4px);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 스크롤 내릴 때만 나타나는 상단 플로팅 바 (퀵 메뉴) -->
+  <div class="scroll-floating-bar" id="scrollFloatingBar">
+    <div class="floating-group">
+      <button onclick="undo()" id="btnUndoFloat" title="되돌리기 (Ctrl+Z)" disabled>되돌리기</button>
+      <button onclick="redo()" id="btnRedoFloat" title="다시실행 (Ctrl+Y)" disabled>다시실행</button>
+    </div>
+    <div class="floating-group">
+      <button onclick="addNewCharacter()">캐릭터 추가</button>
+      <button onclick="addNewCategory()">굿즈 종류 추가</button>
+      <button class="danger-btn" onclick="deleteSelectedRows()">선택 삭제</button>
+      <div class="floating-divider"></div>
+      <button onclick="exportData()">백업 저장</button>
+      <button onclick="document.getElementById('importFileInput').click()">불러오기</button>
+      <button class="primary" onclick="addRow()">굿즈 추가</button>
+    </div>
+  </div>
+
+<div class="container">
+  <!-- 상단 영역 (평소 모습) -->
+  <div class="sticky-header-wrapper" id="stickyHeader">
+    
+    <!-- 장르 탭 바 -->
+    <div class="genre-tabs-bar" id="genreTabsBar">
+      <!-- 렌더링 영역 -->
+    </div>
+
+    <header style="margin-top: 8px;">
+      <div class="title-group">
+        <h1 id="mainTitle">보유 굿즈 리스트</h1>
+      </div>
+      <div class="header-actions">
+        <div class="header-group">
+          <button onclick="undo()" id="btnUndo" title="실행 취소 (Ctrl+Z)" disabled>되돌리기</button>
+          <button onclick="redo()" id="btnRedo" title="다시 실행 (Ctrl+Y)" disabled>다시실행</button>
+          <!-- [수정] 버튼 텍스트를 '목록보기 / 이미지 보기'로 변경 -->
+          <button onclick="toggleViewMode()" id="btnViewToggle">이미지 보기</button>
+        </div>
+
+        <div class="header-divider"></div>
+
+        <div class="header-group">
+          <button onclick="addNewGenre()">장르 추가</button>
+          <button onclick="addNewCategory()">굿즈 종류 추가</button>
+          <button class="primary" onclick="openExportModal()">선택 굿즈 이미지 저장</button>
+          <button class="danger-btn" onclick="deleteSelectedRows()">선택 삭제</button>
+        </div>
+
+        <div class="header-divider"></div>
+
+        <div class="header-group">
+          <button class="reset-btn" onclick="resetAllData()">전체 초기화</button>
+          <button onclick="exportData()">백업 저장</button>
+          <button onclick="document.getElementById('importFileInput').click()">불러오기</button>
+          <input type="file" id="importFileInput" style="display: none;" accept=".json" onchange="importData(event)">
+        </div>
+
+        <button class="primary" onclick="addRow()">굿즈 추가</button>
+      </div>
+    </header>
+
+    <!-- 설정 바 -->
+    <div class="settings-bar">
+      <div class="color-settings-bar">
+        <span class="title-label">캐릭터 관리:</span>
+        <div id="characterColorsContainer" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;"></div>
+        <button onclick="addNewCharacter()" style="padding: 4px 8px; font-size: 0.78rem; min-height: 28px;">캐릭터 추가</button>
+      </div>
+
+      <div class="exchange-settings-bar">
+        <label class="toggle-wrapper">
+          <input type="checkbox" id="toggleDate" checked onchange="handleDateToggle()">
+          <span>구매일자</span>
+        </label>
+        <span style="color: var(--border);">|</span>
+        <label class="toggle-wrapper">
+          <input type="checkbox" id="toggleEta" onchange="handleEtaToggle()">
+          <span>수령 날짜</span>
+        </label>
+        <span style="color: var(--border);">|</span>
+        <label class="toggle-wrapper">
+          <input type="checkbox" id="toggleManualKrw" onchange="handleManualKrwToggle()">
+          <span>구매 당시 원화 기입</span>
+        </label>
+        <span style="color: var(--border);">|</span>
+        <label class="toggle-wrapper">
+          <input type="checkbox" id="toggleKrw" checked onchange="handleKrwToggle()">
+          <span>원화 환산</span>
+        </label>
+        <span style="color: var(--border);">|</span>
+        <label class="toggle-wrapper">
+          <input type="checkbox" id="toggleSummary" checked onchange="handleSummaryToggle()">
+          <span>총 합계</span>
+        </label>
+        <span style="color: var(--border);">|</span>
+        <select id="currencySymbol" class="currency-select" onchange="handleCurrencyChange()">
+          <option value="CNY">¥ 위안화 (CNY)</option>
+          <option value="JPY">¥ 엔화 (JPY)</option>
+          <option value="KRW">₩ 원화 (KRW)</option>
+          <option value="USD">$ 달러 (USD)</option>
+          <option value="EUR">€ 유로 (EUR)</option>
+        </select>
+        <input type="number" id="exchangeRate" class="rate-input" step="0.1" value="195.0" oninput="handleRateChange()">
+        <button onclick="fetchRealtimeRate()" style="padding: 4px 8px; font-size: 0.78rem; min-height: 32px;">갱신</button>
+      </div>
+    </div>
+
+    <!-- 필터 & 요약 바 -->
+    <div class="filter-summary-container">
+      <div class="filter-card">
+        <div class="filter-group">
+          <label for="filterSearch">검색</label>
+          <input type="text" id="filterSearch" placeholder="이름/시리즈/메모 검색" style="min-width: 130px;" oninput="debounceApplyFilters()">
+        </div>
+        <div class="filter-group">
+          <label for="filterChar">캐릭터</label>
+          <select id="filterChar" onchange="applyFilters()">
+            <option value="ALL">전체</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterCat">카테고리</label>
+          <select id="filterCat" onchange="applyFilters()">
+            <option value="ALL">전체</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterOfficial">구분</label>
+          <select id="filterOfficial" onchange="applyFilters()">
+            <option value="ALL">전체</option>
+            <option value="공식">공식</option>
+            <option value="비공식">비공식</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterStock">현물</label>
+          <select id="filterStock" onchange="applyFilters()">
+            <option value="ALL">전체</option>
+            <option value="현물">현물</option>
+            <option value="비현물">비현물</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filterOpened">개봉</label>
+          <select id="filterOpened" onchange="applyFilters()">
+            <option value="ALL">전체</option>
+            <option value="OPENED">개봉</option>
+            <option value="UNOPENED">미개봉</option>
+          </select>
+        </div>
+        <div class="filter-group sort-filter-group">
+          <label for="sortOption">정렬</label>
+          <select id="sortOption" onchange="handleSortChange()">
+            <option value="default">기본 (드래그순)</option>
+            <option value="dateDesc">구매일자 최신순</option>
+            <option value="dateAsc">구매일자 오래된순</option>
+            <option value="event">시리즈명순</option>
+            <option value="priceDesc">높은 가격순</option>
+            <option value="priceAsc">낮은 가격순</option>
+            <option value="char">캐릭터순</option>
+            <option value="count">수량순</option>
+          </select>
+          <button onclick="saveCurrentOrderAsDefault()" title="현재 정렬된 순서를 새로운 기본(드래그순)으로 저장" style="padding: 0 8px; font-size: 0.72rem; height: 38px; min-height: 38px; background: #eef2ff; color: var(--primary); border-color: #c7d2fe; white-space: nowrap; border-radius: 6px;">현재 정렬 고정</button>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-item">
+          <span class="summary-title" id="summaryLabel">총 수량:</span>
+          <span class="summary-val" id="totalCount">0</span>개
+        </div>
+        <div class="summary-item" id="summaryPriceContainer">
+          <span class="summary-title">총 합계:</span>
+          <span class="summary-total"><span id="currSymbolLabel">¥</span> <span id="totalPriceCny">0.00</span></span>
+          <span class="summary-krw krw-elem" id="totalPriceKrw">(약 ₩ 0)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. 테이블 뷰 (목록보기) -->
+  <div class="table-container" id="tableView">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 32px; text-align: center;">이동</th>
+          <th style="width: 36px; text-align: center;">No.</th>
+          <th style="width: 38px; text-align: center;">
+            <input type="checkbox" id="selectAllCheckbox" title="전체 선택/해제" onchange="toggleSelectAll(this)">
+          </th>
+          <th style="width: 68px; text-align: center;">이미지</th>
+          <th style="width: 115px;">캐릭터</th>
+          <th style="width: 115px;">굿즈 종류</th>
+          <th style="width: 110px;">공식 여부</th>
+          <th style="width: 115px;">현물 여부</th>
+          <th style="width: 50px; text-align: center;" title="체크: 개봉 / 미체크: 미개봉">개봉</th>
+          <th class="col-date-header" style="width: 140px;">구매/수령날짜</th>
+          <th style="width: 130px;">시리즈명</th>
+          <th>굿즈명 / 상세</th>
+          <th style="width: 60px; text-align: center;">메모</th>
+          <th style="width: 130px;" id="priceThLabel">가격 (¥)</th>
+          <th style="width: 60px;">수량</th>
+          <th style="width: 60px; text-align: center;">관리</th>
+        </tr>
+      </thead>
+      <tbody id="goodsTableBody">
+        <!-- 렌더링 -->
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 2. 갤러리 뷰 (이미지 보기) -->
+  <div class="gallery-container" id="galleryView"></div>
+
+  <!-- 우측 하단 플로팅 스크롤 버튼 -->
+  <div class="scroll-buttons-wrapper">
+    <button class="scroll-btn" onclick="scrollToTop()" title="최상단으로 이동">▲</button>
+    <button class="scroll-btn" onclick="scrollToBottom()" title="최하단으로 이동">▼</button>
+  </div>
+</div>
+
+<!-- 이미지 저장 미리보기 모달 -->
+<div class="modal-overlay" id="exportOptionModal">
+  <div class="modal-content" style="max-width: 650px; max-height: 85vh;">
+    <h3 style="font-size: 1.15rem; font-weight: 700;">📸 이미지 저장 및 미리보기</h3>
+    <div style="display: flex; gap: 16px; padding: 4px 0;">
+      <label class="toggle-wrapper" style="font-size: 0.9rem;">
+        <input type="checkbox" id="exportOptPrice" checked onchange="updateExportPreview()">
+        <span>가격 및 원화 정보 포함</span>
+      </label>
+    </div>
+    
+    <!-- 실시간 미리보기 컨테이너 박스 -->
+    <div id="exportPreviewArea" style="background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px; padding: 12px; max-height: 45vh; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+      <!-- 자바스크립트로 동적 렌더링 -->
+    </div>
+
+    <div class="modal-actions">
+      <button onclick="document.getElementById('exportOptionModal').style.display='none'">취소</button>
+      <button class="primary" onclick="executeSelectedGalleryExport()">최종 이미지 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 중앙 정렬 커스텀 프롬프트 팝업 -->
+<div class="modal-overlay" id="customPromptModal">
+  <div class="modal-content" style="max-width: 400px;">
+    <h3 id="promptTitle" style="font-size: 1.1rem; font-weight: 700;">입력</h3>
+    <input type="text" id="promptInput" placeholder="내용을 입력하세요..." style="width: 100%; height: 40px; padding: 0 10px; font-size: 0.95rem; border: 1px solid var(--border); border-radius: 8px; outline: none;">
+    <div class="modal-actions">
+      <button onclick="closeCustomPrompt(false)">취소</button>
+      <button class="primary" onclick="closeCustomPrompt(true)">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 이미지 자르기 모달 -->
+<div class="modal-overlay" id="cropModal">
+  <div class="modal-content">
+    <h3 style="font-size: 1.05rem;">이미지 영역 자르기 (기본 전체 선택 / 비율 자유)</h3>
+    <div class="crop-container">
+      <img id="cropTargetImage" src="">
+    </div>
+    <div class="modal-actions">
+      <button onclick="closeCropModal()">취소</button>
+      <button class="primary" onclick="applyCrop()">자르기 완료</button>
+    </div>
+  </div>
+</div>
+
+<div class="lightbox-overlay" id="lightboxModal" onclick="closeLightbox()">
+  <img id="lightboxImage" src="">
+</div>
+
+<div class="toast" id="toast">알림</div>
+
+<script>
+  const STORAGE_KEY = "GOODS_MANAGER_DATA_V35";
+
+  const DEFAULT_CHARACTERS = ["예시"];
+  const DEFAULT_COLORS = {
+    "예시": "#6ba4ff"
+  };
+  const DEFAULT_CATEGORIES = ["포토카드", "엽서", "캔뱃지", "아크릴", "인형", "티켓", "색지", "기타"];
+
+  let genresData = {
+    "기본 장르": {
+      characters: [...DEFAULT_CHARACTERS],
+      charColors: { ...DEFAULT_COLORS },
+      categories: [...DEFAULT_CATEGORIES],
+      items: [],
+      manualOrder: []
+    }
+  };
+
+  let currentGenre = "기본 장르";
+  let CHARACTERS = genresData[currentGenre].characters;
+  let charColors = genresData[currentGenre].charColors;
+  let categories = genresData[currentGenre].categories;
+
+  let showKrw = true;
+  let showDate = true;
+  let showEta = false;
+  let showSummary = true;
+  let showManualKrw = false;
+  let isGalleryMode = false;
+  let currencyCode = "CNY";
+  let currencySym = "¥";
+
+  let lastSelectedCharacter = CHARACTERS[0];
+  let currentCropper = null;
+  let currentTargetWrapper = null;
+  let lastActiveRow = null;
+
+  let saveTimer = null;
+  let filterTimer = null;
+  let draggedCharElem = null;
+
+  const MAX_HISTORY = 40;
+  let undoStack = [];
+  let redoStack = [];
+  let isHistoryAction = false;
+  let promptCallback = null;
+
+  function showCustomPrompt(title, placeholder, callback) {
+    const modal = document.getElementById("customPromptModal");
+    const titleEl = document.getElementById("promptTitle");
+    const inputEl = document.getElementById("promptInput");
+    
+    titleEl.textContent = title;
+    inputEl.placeholder = placeholder || "내용을 입력하세요...";
+    inputEl.value = "";
+    modal.style.display = "flex";
+    
+    promptCallback = callback;
+    setTimeout(() => inputEl.focus(), 50);
+
+    inputEl.onkeydown = function(e) {
+      if (e.key === "Enter") {
+        closeCustomPrompt(true);
+      } else if (e.key === "Escape") {
+        closeCustomPrompt(false);
+      }
+    };
+  }
+
+  function closeCustomPrompt(isConfirm) {
+    const modal = document.getElementById("customPromptModal");
+    const inputEl = document.getElementById("promptInput");
+    modal.style.display = "none";
+    
+    if (isConfirm && promptCallback) {
+      const val = inputEl.value;
+      promptCallback(val);
+    }
+    promptCallback = null;
+  }
+
+  function init() {
+    loadFromLocalStorage();
+    renderGenreTabs();
+    loadCurrentGenreSettings();
+    renderColorPickers();
+    updateFilterOptions();
+    setupClipboardPaste();
+    setupTableEventDelegation();
+    setupKeyboardShortcuts();
+    setupScrollFloatingBar();
+    
+    recordHistorySnapshot(true);
+
+    const resizeObserver = new ResizeObserver(() => {
+      updateStickyHeaderOffset();
+    });
+    const stickyHeader = document.getElementById("stickyHeader");
+    if (stickyHeader) resizeObserver.observe(stickyHeader);
+
+    updateStickyHeaderOffset();
+    window.addEventListener("resize", updateStickyHeaderOffset);
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".memo-container")) {
+        document.querySelectorAll(".memo-popup").forEach(p => p.classList.remove("show"));
+      }
+    });
+  }
+
+  function setupScrollFloatingBar() {
+    const floatingBar = document.getElementById("scrollFloatingBar");
+    const stickyHeader = document.getElementById("stickyHeader");
+    
+    window.addEventListener("scroll", () => {
+      const headerBottom = stickyHeader.getBoundingClientRect().bottom;
+      if (headerBottom < 0) {
+        floatingBar.classList.add("show");
+        document.documentElement.style.setProperty("--sticky-top-offset", "50px");
+      } else {
+        floatingBar.classList.remove("show");
+        document.documentElement.style.setProperty("--sticky-top-offset", "0px");
+      }
+    });
+  }
+
+  function toggleMemoPopup(btn) {
+    event.stopPropagation();
+    const container = btn.closest(".memo-container");
+    const popup = container.querySelector(".memo-popup");
+    const isOpen = popup.classList.contains("show");
+
+    document.querySelectorAll(".memo-popup").forEach(p => p.classList.remove("show"));
+
+    if (!isOpen) {
+      popup.classList.add("show");
+    }
+  }
+
+  function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function scrollToBottom() {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+  }
+
+  function updateStickyHeaderOffset() {
+    const stickyHeader = document.getElementById("stickyHeader");
+    if (stickyHeader) {
+      const h = stickyHeader.getBoundingClientRect().height;
+    }
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  function hexToRgba(hex, alpha = 0.22) {
+    let c;
+    if (/^#([A-Fa-f0-9]{3}){1,2}$/.test(hex)) {
+      c = hex.substring(1).split('');
+      if (c.length === 3) {
+        c = [c[0], c[0], c[1], c[1], c[2], c[2]];
+      }
+      c = '0x' + c.join('');
+      return `rgba(${[(c >> 16) & 255, (c >> 8) & 255, c & 255].join(',')}, ${alpha})`;
+    }
+    return hex;
+  }
+
+  function renderGenreTabs() {
+    const bar = document.getElementById("genreTabsBar");
+    const genreNames = Object.keys(genresData);
+
+    bar.innerHTML = genreNames.map(gName => `
+      <div class="genre-tab ${gName === currentGenre ? 'active' : ''}" 
+           onclick="switchGenre('${gName}')"
+           ondragover="event.preventDefault(); this.classList.add('drag-over-tab')"
+           ondragleave="this.classList.remove('drag-over-tab')"
+           ondrop="handleGenreDrop(event, '${gName}')">
+        <span>${gName}</span>
+        <div class="genre-tab-actions">
+          <span class="genre-tab-btn" title="장르 이름 변경" onclick="event.stopPropagation(); renameGenre('${gName}')">✏️</span>
+          ${genreNames.length > 1 ? `<span class="genre-tab-btn" title="장르 삭제" onclick="event.stopPropagation(); deleteGenre('${gName}')">✕</span>` : ''}
+        </div>
+      </div>
+    `).join("");
+
+    document.getElementById("mainTitle").textContent = `보유 굿즈 리스트 (${currentGenre})`;
+    updateStickyHeaderOffset();
+  }
+
+  function handleGenreDrop(e, targetGenreName) {
+    e.preventDefault();
+    document.querySelectorAll(".genre-tab").forEach(tab => tab.classList.remove('drag-over-tab'));
+
+    if (currentGenre === targetGenreName) return;
+
+    const checkedRows = document.querySelectorAll("#goodsTableBody tr .row-checkbox:checked");
+    let rowsToMove = [];
+    
+    if (checkedRows.length > 0) {
+      rowsToMove = Array.from(checkedRows).map(cb => cb.closest("tr"));
+    } else if (draggedRow) {
+      rowsToMove = [draggedRow];
+    }
+
+    if (rowsToMove.length === 0) return;
+
+    recordHistorySnapshot();
+    syncCurrentGenreItems();
+
+    const movingItemIds = new Set(rowsToMove.map(r => r.dataset.rowId));
+    const currentItems = genresData[currentGenre].items || [];
+    const itemsToTransfer = currentItems.filter(item => movingItemIds.has(item.id));
+    const currentColors = genresData[currentGenre].charColors || {};
+
+    genresData[currentGenre].items = currentItems.filter(item => !movingItemIds.has(item.id));
+    genresData[currentGenre].manualOrder = (genresData[currentGenre].manualOrder || []).filter(id => !movingItemIds.has(id));
+
+    if (!genresData[targetGenreName].items) genresData[targetGenreName].items = [];
+    if (!genresData[targetGenreName].manualOrder) genresData[targetGenreName].manualOrder = [];
+    if (!genresData[targetGenreName].characters) genresData[targetGenreName].characters = [...DEFAULT_CHARACTERS];
+    if (!genresData[targetGenreName].charColors) genresData[targetGenreName].charColors = { ...DEFAULT_COLORS };
+
+    itemsToTransfer.forEach(item => {
+      item.checked = false;
+      const targetChars = genresData[targetGenreName].characters;
+      const targetColors = genresData[targetGenreName].charColors;
+      
+      if (item.character) {
+        if (!targetChars.includes(item.character)) {
+          targetChars.push(item.character);
+        }
+        targetColors[item.character] = currentColors[item.character] || "#f43f5e";
+      }
+
+      genresData[targetGenreName].items.push(item);
+      genresData[targetGenreName].manualOrder.push(item.id);
+    });
+
+    loadTableFromMemory();
+    debouncedSave();
+    showToast(`굿즈 ${itemsToTransfer.length}개가 '${targetGenreName}'(으)로 이동되었습니다!`);
+  }
+
+  function switchGenre(gName) {
+    if (currentGenre === gName) return;
+    syncCurrentGenreItems();
+    currentGenre = gName;
+    loadCurrentGenreSettings();
+    renderGenreTabs();
+    renderColorPickers();
+    updateFilterOptions();
+    loadTableFromMemory();
+    document.getElementById("sortOption").value = "default";
+  }
+
+  function loadCurrentGenreSettings() {
+    const gObj = genresData[currentGenre];
+    CHARACTERS = gObj.characters || [...DEFAULT_CHARACTERS];
+    charColors = gObj.charColors || { ...DEFAULT_COLORS };
+    categories = gObj.categories || [...DEFAULT_CATEGORIES];
+    if (!CHARACTERS.includes(lastSelectedCharacter)) {
+      lastSelectedCharacter = CHARACTERS[0] || "";
+    }
+  }
+
+  function syncCurrentGenreItems() {
+    if (genresData[currentGenre]) {
+      genresData[currentGenre].items = collectItemsData();
+      genresData[currentGenre].characters = CHARACTERS;
+      genresData[currentGenre].charColors = charColors;
+      genresData[currentGenre].categories = categories;
+    }
+  }
+
+  function collectItemsData() {
+    const rows = document.querySelectorAll("#goodsTableBody tr");
+    const goodsData = [];
+    rows.forEach(tr => {
+      const imgElem = tr.querySelector(".image-preview-wrapper img");
+      const charSelect = tr.querySelector(".item-char");
+      goodsData.push({
+        id: tr.dataset.rowId,
+        checked: tr.querySelector(".row-checkbox").checked,
+        image: imgElem ? imgElem.src : "",
+        character: charSelect.value,
+        category: tr.querySelector(".item-cat").value,
+        official: tr.querySelector(".item-official").value,
+        stock: tr.querySelector(".item-stock").value,
+        eta: tr.querySelector(".item-eta").value,
+        isOpened: tr.querySelector(".item-opened").checked,
+        date: tr.querySelector(".item-date").value,
+        event: tr.querySelector(".item-event").value,
+        itemMemo: tr.querySelector(".item-memo").value,
+        name: tr.querySelector(".item-name").value,
+        price: tr.querySelector(".item-price").value,
+        manualKrw: tr.querySelector(".item-manual-krw").value,
+        count: parseInt(tr.querySelector(".item-count").value) || 1
+      });
+    });
+    return goodsData;
+  }
+
+  function loadTableFromMemory() {
+    const tbody = document.getElementById("goodsTableBody");
+    tbody.innerHTML = "";
+    const items = genresData[currentGenre].items || [];
+    if (items.length > 0) {
+      items.forEach(item => addRow(item, null, true));
+    } else {
+      addRow({}, null, true);
+    }
+    applyFilters();
+  }
+
+  function saveCurrentOrderAsDefault() {
+    recordHistorySnapshot();
+    const tbody = document.getElementById("goodsTableBody");
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+    genresData[currentGenre].manualOrder = rows.map(r => r.dataset.rowId);
+    
+    document.getElementById("sortOption").value = "default";
+    applyFilters();
+    debouncedSave();
+    showToast("현재 정렬 상태가 새로운 기본 순서로 고정되었습니다!");
+  }
+
+  function openExportModal() {
+    const checkedRows = document.querySelectorAll("#goodsTableBody tr .row-checkbox:checked");
+    const targetRows = checkedRows.length > 0 ? Array.from(checkedRows).map(cb => cb.closest("tr")) : document.querySelectorAll("#goodsTableBody tr:not(.hidden-row)");
+    if (targetRows.length === 0) {
+      showToast("저장할 굿즈가 없습니다.");
+      return;
+    }
+    document.getElementById("exportOptionModal").style.display = "flex";
+    updateExportPreview();
+  }
+
+  function updateExportPreview() {
+    const previewArea = document.getElementById("exportPreviewArea");
+    const includePrice = document.getElementById("exportOptPrice").checked;
+
+    const checkedRows = document.querySelectorAll("#goodsTableBody tr .row-checkbox:checked");
+    const targetRows = checkedRows.length > 0 ? Array.from(checkedRows).map(cb => cb.closest("tr")) : document.querySelectorAll("#goodsTableBody tr:not(.hidden-row)");
+    const rate = parseFloat(document.getElementById("exchangeRate").value) || 0;
+
+    previewArea.innerHTML = "";
+
+    targetRows.forEach((tr, index) => {
+      const indexNum = index + 1;
+      const img = tr.querySelector(".image-preview-wrapper img");
+      const imgSrc = img ? img.src : "";
+      const charVal = tr.querySelector(".item-char").value;
+      const catVal = tr.querySelector(".item-cat").value;
+      const officialVal = tr.querySelector(".item-official").value;
+      const stockVal = tr.querySelector(".item-stock").value;
+      const etaVal = tr.querySelector(".item-eta").value;
+      const isOpened = tr.querySelector(".item-opened").checked;
+      const dateVal = tr.querySelector(".item-date").value;
+      const eventVal = tr.querySelector(".item-event").value;
+      const itemMemoVal = tr.querySelector(".item-memo").value;
+      const nameVal = tr.querySelector(".item-name").value || "이름 없음";
+      const priceVal = parseFloat(tr.querySelector(".item-price").value) || 0;
+      const manualKrwVal = parseFloat(tr.querySelector(".item-manual-krw").value) || 0;
+      const countVal = parseInt(tr.querySelector(".item-count").value) || 1;
+      const lineCny = priceVal * countVal;
+      const lineKrw = showManualKrw && manualKrwVal > 0 ? manualKrwVal * countVal : Math.round(lineCny * rate);
+
+      const card = document.createElement("div");
+      card.style.borderRadius = "8px";
+      card.style.border = "1px solid #e2e8f0";
+      card.style.overflow = "hidden";
+      card.style.display = "flex";
+      card.style.flexDirection = "column";
+      card.style.height = "100%";
+      card.style.background = "#fff";
+
+      let priceHtml = '';
+      if (includePrice) {
+        priceHtml = `
+          <div style="font-size: 0.85rem; font-weight: 800; color: #4f46e5; display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 4px;">
+            <span>${currencySym} ${lineCny.toFixed(2)}</span>
+            <span style="font-size: 0.68rem; font-weight: 500; color: #64748b; ${showKrw ? '' : 'display:none;'}">≈ ₩${lineKrw.toLocaleString()}</span>
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        <div style="width: 100%; height: 110px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; padding: 4px; flex-shrink: 0;">
+          ${imgSrc ? `<img src="${imgSrc}" style="max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px;">` : `<span style="font-size: 0.7rem; color: #94a3b8;">이미지 없음</span>`}
+          <div style="position: absolute; top: 4px; left: 4px; display: flex; gap: 3px;">
+            <span style="font-size: 0.6rem; padding: 1px 4px; border-radius: 3px; font-weight: 700; background: rgba(255,255,255,0.9); color: ${charColors[charVal] || '#0f172a'};">${charVal}</span>
+            <span style="font-size: 0.6rem; padding: 1px 4px; border-radius: 3px; font-weight: 700; background: rgba(255,255,255,0.9);">${catVal}</span>
+          </div>
+          <div style="position: absolute; bottom: 4px; right: 4px; background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 0.62rem; font-weight: 700; padding: 1px 4px; border-radius: 3px;">#${indexNum}</div>
+        </div>
+        <div style="padding: 8px; display: flex; flex-direction: column; flex-grow: 1; border-top: 1px solid #e2e8f0; background: #fff;">
+          <div style="font-size: 0.8rem; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px;">${nameVal}</div>
+          ${eventVal ? `<div style="font-size: 0.7rem; color: #4f46e5; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px;">${eventVal}</div>` : ''}
+          ${itemMemoVal ? `<div style="font-size: 0.68rem; color: #d97706; background: #fffbeb; padding: 1px 4px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px;">💡 ${itemMemoVal}</div>` : ''}
+          <div style="font-size: 0.68rem; color: #64748b; margin-top: auto; padding-top: 3px; ${showDate || showEta ? '' : 'display:none;'}">${officialVal} · ${stockVal} · ${isOpened ? '개봉' : '미개봉'} · ${countVal}개 ${showDate && dateVal ? `· 구매:${dateVal}` : ''} ${showEta && etaVal ? `· 수령:${etaVal}` : ''}</div>
+          ${priceHtml}
+        </div>
+      `;
+      previewArea.appendChild(card);
+    });
+  }
+
+  async function executeSelectedGalleryExport() {
+    document.getElementById("exportOptionModal").style.display = "none";
+    const includePrice = document.getElementById("exportOptPrice").checked;
+
+    const checkedRows = document.querySelectorAll("#goodsTableBody tr .row-checkbox:checked");
+    let targetRows = checkedRows.length > 0 ? Array.from(checkedRows).map(cb => cb.closest("tr")) : document.querySelectorAll("#goodsTableBody tr:not(.hidden-row)");
+
+    showToast("이미지를 생성 중입니다...");
+
+    const tempContainer = document.createElement("div");
+    tempContainer.style.position = "fixed";
+    tempContainer.style.left = "-9999px";
+    tempContainer.style.top = "0";
+    tempContainer.style.width = "1200px";
+    tempContainer.style.backgroundColor = "#f8fafc";
+    tempContainer.style.padding = "24px";
+    tempContainer.style.borderRadius = "12px";
+    tempContainer.style.display = "grid";
+    tempContainer.style.gridTemplateColumns = "repeat(4, 1fr)";
+    tempContainer.style.gap = "16px";
+
+    const rate = parseFloat(document.getElementById("exchangeRate").value) || 0;
+
+    targetRows.forEach((tr, index) => {
+      const indexNum = index + 1;
+      const img = tr.querySelector(".image-preview-wrapper img");
+      const imgSrc = img ? img.src : "";
+      const charVal = tr.querySelector(".item-char").value;
+      const catVal = tr.querySelector(".item-cat").value;
+      const officialVal = tr.querySelector(".item-official").value;
+      const stockVal = tr.querySelector(".item-stock").value;
+      const etaVal = tr.querySelector(".item-eta").value;
+      const isOpened = tr.querySelector(".item-opened").checked;
+      const dateVal = tr.querySelector(".item-date").value;
+      const eventVal = tr.querySelector(".item-event").value;
+      const itemMemoVal = tr.querySelector(".item-memo").value;
+      const nameVal = tr.querySelector(".item-name").value || "이름 없음";
+      const priceVal = parseFloat(tr.querySelector(".item-price").value) || 0;
+      const manualKrwVal = parseFloat(tr.querySelector(".item-manual-krw").value) || 0;
+      const countVal = parseInt(tr.querySelector(".item-count").value) || 1;
+      const lineCny = priceVal * countVal;
+      const lineKrw = showManualKrw && manualKrwVal > 0 ? manualKrwVal * countVal : Math.round(lineCny * rate);
+
+      const card = document.createElement("div");
+      card.style.borderRadius = "10px";
+      card.style.border = "1px solid #e2e8f0";
+      card.style.overflow = "hidden";
+      card.style.display = "flex";
+      card.style.flexDirection = "column";
+      card.style.height = "100%";
+      card.style.background = "#fff";
+
+      let priceHtml = '';
+      if (includePrice) {
+        priceHtml = `
+          <div style="font-size: 0.95rem; font-weight: 800; color: #4f46e5; display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 4px;">
+            <span>${currencySym} ${lineCny.toFixed(2)}</span>
+            <span style="font-size: 0.76rem; font-weight: 500; color: #64748b; ${showKrw ? '' : 'display:none;'}">≈ ₩${lineKrw.toLocaleString()}</span>
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        <div style="width: 100%; height: 220px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; padding: 8px; flex-shrink: 0;">
+          ${imgSrc ? `<img src="${imgSrc}" style="max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px;">` : `<span style="font-size: 0.8rem; color: #94a3b8;">이미지 없음</span>`}
+          <div style="position: absolute; top: 6px; left: 6px; display: flex; gap: 4px;">
+            <span style="font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: rgba(255,255,255,0.9); color: ${charColors[charVal] || '#0f172a'}; border: 1px solid rgba(0,0,0,0.1);">${charVal}</span>
+            <span style="font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: rgba(255,255,255,0.9); border: 1px solid rgba(0,0,0,0.1);">${catVal}</span>
+          </div>
+          <div style="position: absolute; bottom: 6px; right: 6px; background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px;">#${indexNum}</div>
+        </div>
+        <div style="padding: 12px; display: flex; flex-direction: column; flex-grow: 1; border-top: 1px solid #e2e8f0; background: #fff;">
+          <div style="font-size: 0.88rem; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px;">${nameVal}</div>
+          ${eventVal ? `<div style="font-size: 0.78rem; color: #4f46e5; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px;">${eventVal}</div>` : ''}
+          ${itemMemoVal ? `<div style="font-size: 0.75rem; color: #d97706; background: #fffbeb; padding: 2px 6px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px;">💡 ${itemMemoVal}</div>` : ''}
+          <div style="font-size: 0.75rem; color: #64748b; margin-top: auto; padding-top: 4px; ${showDate || showEta ? '' : 'display:none;'}">${officialVal} · ${stockVal} · ${isOpened ? '개봉' : '미개봉'} · ${countVal}개 ${showDate && dateVal ? `· 구매:${dateVal}` : ''} ${showEta && etaVal ? `· 수령:${etaVal}` : ''}</div>
+          ${priceHtml}
+        </div>
+      `;
+      tempContainer.appendChild(card);
+    });
+
+    document.body.appendChild(tempContainer);
+
+    try {
+      const canvas = await html2canvas(tempContainer, { scale: 2, useCORS: true });
+      const image = canvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = image;
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.download = `굿즈갤러리_${currentGenre}_${dateStr}.png`;
+      a.click();
+      showToast("선택한 굿즈 카드가 이미지로 저장되었습니다!");
+    } catch (err) {
+      console.warn("이미지 저장 실패:", err);
+      showToast("이미지 저장 중 오류가 발생했습니다.");
+    } finally {
+      document.body.removeChild(tempContainer);
+    }
+  }
+
+  function addNewCategory() {
+    showCustomPrompt("새로운 굿즈 종류 추가", "종류 이름 입력 (예: 스트랩)...", (name) => {
+      if (name && name.trim() !== "") {
+        const trimmed = name.trim();
+        if (categories.includes(trimmed)) {
+          alert("이미 존재하는 굿즈 종류입니다.");
+          return;
+        }
+        recordHistorySnapshot();
+        categories.push(trimmed);
+        updateFilterOptions();
+
+        document.querySelectorAll(".item-cat").forEach(sel => {
+          const cur = sel.value;
+          const sortedCats = getSortedCategories();
+          sel.innerHTML = sortedCats.map(c => `<option value="${c}" ${c === cur ? 'selected' : ''}>${c}</option>`).join("");
+        });
+
+        debouncedSave();
+        showToast(`'${trimmed}' 굿즈 종류가 추가되었습니다.`);
+      }
+    });
+  }
+
+  function renameGenre(gName) {
+    showCustomPrompt(`'${gName}' 장르의 새 이름`, gName, (newName) => {
+      if (newName && newName.trim() !== "") {
+        const trimmed = newName.trim();
+        if (trimmed === gName) return;
+        if (genresData[trimmed]) {
+          alert("이미 존재하는 장르 이름입니다.");
+          return;
+        }
+        recordHistorySnapshot();
+        syncCurrentGenreItems();
+
+        genresData[trimmed] = genresData[gName];
+        delete genresData[gName];
+        currentGenre = trimmed;
+
+        renderGenreTabs();
+        debouncedSave();
+        showToast(`장르명이 '${trimmed}'(으)로 변경되었습니다.`);
+      }
+    });
+  }
+
+  function addNewGenre() {
+    showCustomPrompt("새로운 장르(작품) 이름 추가", "장르 이름 입력...", (name) => {
+      if (name && name.trim() !== "") {
+        const trimmed = name.trim();
+        if (genresData[trimmed]) {
+          alert("이미 존재하는 장르명입니다.");
+          return;
+        }
+        syncCurrentGenreItems();
+        recordHistorySnapshot();
+
+        genresData[trimmed] = {
+          characters: [...DEFAULT_CHARACTERS],
+          charColors: { ...DEFAULT_COLORS },
+          categories: [...DEFAULT_CATEGORIES],
+          items: [],
+          manualOrder: []
+        };
+
+        currentGenre = trimmed;
+        loadCurrentGenreSettings();
+        renderGenreTabs();
+        renderColorPickers();
+        updateFilterOptions();
+        loadTableFromMemory();
+        debouncedSave();
+        showToast(`'${trimmed}' 장르가 생성되었습니다.`);
+      }
+    });
+  }
+
+  function deleteGenre(gName) {
+    if (Object.keys(genresData).length <= 1) {
+      alert("최소 1개의 장르는 유지되어야 합니다.");
+      return;
+    }
+    if (confirm(`'${gName}' 장르와 포함된 모든 굿즈 리스트를 삭제하시겠습니까?`)) {
+      recordHistorySnapshot();
+      delete genresData[gName];
+      const remainingNames = Object.keys(genresData);
+      currentGenre = remainingNames[0];
+      loadCurrentGenreSettings();
+      renderGenreTabs();
+      renderColorPickers();
+      updateFilterOptions();
+      loadTableFromMemory();
+      debouncedSave();
+      showToast("장르가 삭제되었습니다.");
+    }
+  }
+
+  function addNewCharacter() {
+    showCustomPrompt("새로운 캐릭터 추가", "캐릭터 이름 입력...", (name) => {
+      if (name && name.trim() !== "") {
+        const trimmed = name.trim();
+        if (CHARACTERS.includes(trimmed)) {
+          alert("이미 존재하는 캐릭터입니다.");
+          return;
+        }
+        recordHistorySnapshot();
+        CHARACTERS.push(trimmed);
+        const defaultColors = ["#f43f5e", "#ec4899", "#8b5cf6", "#3b82f6", "#10b981", "#f59e0b"];
+        charColors[trimmed] = defaultColors[Math.floor(Math.random() * defaultColors.length)];
+
+        renderColorPickers();
+        updateFilterOptions();
+
+        document.querySelectorAll(".item-char").forEach(sel => {
+          const cur = sel.value;
+          sel.innerHTML = CHARACTERS.map(c => `<option value="${c}" ${c === cur ? 'selected' : ''} title="${c}">${c}</option>`).join("");
+        });
+
+        debouncedSave();
+        showToast(`'${trimmed}' 캐릭터가 추가되었습니다.`);
+      }
+    });
+  }
+
+  function renameCharacter(oldName) {
+    showCustomPrompt(`'${oldName}' 캐릭터의 새 이름`, oldName, (newName) => {
+      if (newName && newName.trim() !== "") {
+        const trimmed = newName.trim();
+        if (trimmed === oldName) return;
+        if (CHARACTERS.includes(trimmed)) {
+          alert("이미 존재하는 캐릭터 이름입니다.");
+          return;
+        }
+
+        recordHistorySnapshot();
+        const idx = CHARACTERS.indexOf(oldName);
+        if (idx !== -1) {
+          CHARACTERS[idx] = trimmed;
+        }
+        charColors[trimmed] = charColors[oldName];
+        delete charColors[oldName];
+
+        if (lastSelectedCharacter === oldName) {
+          lastSelectedCharacter = trimmed;
+        }
+
+        document.querySelectorAll("#goodsTableBody tr").forEach(tr => {
+          const sel = tr.querySelector(".item-char");
+          if (sel && sel.value === oldName) {
+            sel.value = trimmed;
+            tr.style.backgroundColor = hexToRgba(charColors[trimmed]);
+          }
+        });
+
+        renderColorPickers();
+        updateFilterOptions();
+        
+        document.querySelectorAll(".item-char").forEach(sel => {
+          const cur = sel.value;
+          sel.innerHTML = CHARACTERS.map(c => `<option value="${c}" ${c === cur ? 'selected' : ''} title="${c}">${c}</option>`).join("");
+        });
+
+        debouncedSave();
+        showToast(`캐릭터명이 '${trimmed}'(으)로 변경되었습니다.`);
+        if (isGalleryMode) renderGallery();
+      }
+    });
+  }
+
+  function deleteCharacter(charName) {
+    if (CHARACTERS.length <= 1) {
+      alert("최소 1개의 캐릭터는 유지되어야 합니다.");
+      return;
+    }
+    if (confirm(`'${charName}' 캐릭터를 삭제하시겠습니까? (이 캐릭터로 등록된 굿즈는 첫 번째 캐릭터로 변경됩니다.)`)) {
+      recordHistorySnapshot();
+      CHARACTERS = CHARACTERS.filter(c => c !== charName);
+      delete charColors[charName];
+
+      const fallbackChar = CHARACTERS[0];
+      if (lastSelectedCharacter === charName) {
+        lastSelectedCharacter = fallbackChar;
+      }
+
+      document.querySelectorAll("#goodsTableBody tr").forEach(tr => {
+        const sel = tr.querySelector(".item-char");
+        if (sel && sel.value === charName) {
+          sel.value = fallbackChar;
+          tr.style.backgroundColor = hexToRgba(charColors[fallbackChar]);
+        }
+      });
+
+      renderColorPickers();
+      updateFilterOptions();
+
+      document.querySelectorAll(".item-char").forEach(sel => {
+        const cur = sel.value;
+        sel.innerHTML = CHARACTERS.map(c => `<option value="${c}" ${c === cur ? 'selected' : ''} title="${c}">${c}</option>`).join("");
+      });
+
+      debouncedSave();
+      showToast(`'${charName}' 캐릭터가 삭제되었습니다.`);
+      if (isGalleryMode) renderGallery();
+    }
+  }
+
+  function renderColorPickers() {
+    const container = document.getElementById("characterColorsContainer");
+    container.innerHTML = CHARACTERS.map(c => `
+      <div class="color-picker-item" draggable="true" ondragstart="handleCharDragStart(event, '${c}')" ondragover="event.preventDefault()" ondrop="handleCharDrop(event, '${c}')">
+        <input type="color" value="${charColors[c] || '#4f46e5'}" onchange="updateCharColor('${c}', this.value)" title="색상 변경" onclick="event.stopPropagation()">
+        <span style="font-weight: 600;">${c}</span>
+        <div class="char-badge-actions">
+          <button class="char-badge-btn" title="이름 수정" onclick="renameCharacter('${c}')">✏️</button>
+          <button class="char-badge-btn delete" title="삭제" onclick="deleteCharacter('${c}')">✕</button>
+        </div>
+      </div>
+    `).join("");
+    updateStickyHeaderOffset();
+  }
+
+  function handleCharDragStart(e, charName) {
+    draggedCharElem = charName;
+    e.dataTransfer.effectAllowed = "move";
+  }
+
+  function handleCharDrop(e, targetCharName) {
+    e.preventDefault();
+    if (!draggedCharElem || draggedCharElem === targetCharName) return;
+
+    recordHistorySnapshot();
+    const oldIdx = CHARACTERS.indexOf(draggedCharElem);
+    const newIdx = CHARACTERS.indexOf(targetCharName);
+
+    if (oldIdx !== -1 && newIdx !== -1) {
+      CHARACTERS.splice(oldIdx, 1);
+      CHARACTERS.splice(newIdx, 0, draggedCharElem);
+    }
+
+    draggedCharElem = null;
+    renderColorPickers();
+    updateFilterOptions();
+
+    const sortElem = document.getElementById("sortOption");
+    if (sortElem) sortElem.value = "default";
+
+    document.querySelectorAll("#goodsTableBody tr").forEach(tr => {
+      const select = tr.querySelector(".item-char");
+      if (select) {
+        const curVal = select.value;
+        select.innerHTML = CHARACTERS.map(c => `<option value="${c}" ${c === curVal ? 'selected' : ''} title="${c}">${c}</option>`).join("");
+      }
+    });
+
+    debouncedSave();
+    showToast("캐릭터 순서가 변경되었습니다.");
+    if (isGalleryMode) renderGallery();
+  }
+
+  function updateCharColor(charName, newColor) {
+    charColors[charName] = newColor;
+    document.querySelectorAll("#goodsTableBody tr").forEach(tr => {
+      const select = tr.querySelector(".item-char");
+      if (select && select.value === charName) {
+        tr.style.backgroundColor = hexToRgba(newColor);
+      }
+    });
+    debouncedSave();
+    if (isGalleryMode) renderGallery();
+  }
+
+  async function fetchRealtimeRate() {
+    const selectElem = document.getElementById("currencySymbol");
+    currencyCode = selectElem.value;
+    const selectedText = selectElem.options[selectElem.selectedIndex].text;
+    currencySym = selectedText.split(" ")[0];
+
+    document.getElementById("priceThLabel").textContent = `가격 (${currencySym})`;
+    document.getElementById("currSymbolLabel").textContent = currencySym;
+
+    if (currencyCode === "KRW") {
+      document.getElementById("exchangeRate").value = "1.0";
+      applyFilters();
+      showToast("원화(KRW)는 환율 1.0으로 고정됩니다.");
+      return;
+    }
+
+    try {
+      const res = await fetch(`https://open.er-api.com/v6/latest/${currencyCode}`);
+      if (!res.ok) throw new Error("API Network Error");
+      const data = await res.json();
+      if (data && data.rates && data.rates.KRW) {
+        const rate = data.rates.KRW.toFixed(2);
+        document.getElementById("exchangeRate").value = rate;
+        applyFilters();
+        showToast(`${currencyCode} 실시간 환율(${rate}원)을 불러왔습니다.`);
+      }
+    } catch (e) {
+      console.warn("환율 API 조회 실패:", e);
+      showToast("환율 정보를 가져오지 못했습니다. 직접 입력해주세요.");
+    }
+  }
+
+  function handleRateChange() {
+    applyFilters();
+    debouncedSave();
+  }
+
+  function handleCurrencyChange() {
+    fetchRealtimeRate();
+    debouncedSave();
+  }
+
+  function handleKrwToggle() {
+    showKrw = document.getElementById("toggleKrw").checked;
+    const krwElements = document.querySelectorAll(".krw-elem");
+    const priceWrappers = document.querySelectorAll(".price-input-main");
+    const galleryKrwElements = document.querySelectorAll(".gallery-krw-text");
+    
+    krwElements.forEach(el => {
+      if (showKrw) el.classList.remove("krw-hidden");
+      else el.classList.add("krw-hidden");
+    });
+
+    priceWrappers.forEach(pw => {
+      if (showKrw) pw.classList.remove("no-krw");
+      else pw.classList.add("no-krw");
+    });
+
+    galleryKrwElements.forEach(el => {
+      if (showKrw) el.classList.remove("krw-hidden");
+      else el.classList.add("krw-hidden");
+    });
+
+    debouncedSave();
+  }
+
+  function updateDateColumnVisibility() {
+    const isAnyVisible = showDate || showEta;
+    
+    document.querySelectorAll(".col-date-header").forEach(th => {
+      if (isAnyVisible) th.classList.remove("date-hidden-col");
+      else th.classList.add("date-hidden-col");
+    });
+
+    document.querySelectorAll("td.col-date").forEach(td => {
+      if (isAnyVisible) td.classList.remove("date-hidden-col");
+      else td.classList.add("date-hidden-col");
+      
+      const dateInput = td.querySelector(".item-date");
+      if (dateInput) {
+        dateInput.style.display = showDate ? "block" : "none";
+      }
+
+      const etaInput = td.querySelector(".item-eta");
+      if (etaInput) {
+        if (showEta) {
+          etaInput.classList.remove("eta-hidden");
+        } else {
+          etaInput.classList.add("eta-hidden");
+        }
+      }
+    });
+
+    document.querySelectorAll("td.col-event").forEach(td => {
+      if (isAnyVisible) td.classList.remove("full-width");
+      else td.classList.add("full-width");
+    });
+  }
+
+  function handleDateToggle() {
+    showDate = document.getElementById("toggleDate").checked;
+    updateDateColumnVisibility();
+    debouncedSave();
+    if (isGalleryMode) renderGallery();
+  }
+
+  function handleEtaToggle() {
+    showEta = document.getElementById("toggleEta").checked;
+    const etaInputs = document.querySelectorAll(".item-eta");
+    etaInputs.forEach(input => {
+      if (showEta) {
+        input.classList.remove("eta-hidden");
+      } else {
+        input.classList.add("eta-hidden");
+      }
+    });
+    updateDateColumnVisibility();
+    debouncedSave();
+    if (isGalleryMode) renderGallery();
+  }
+
+  function handleSummaryToggle() {
+    showSummary = document.getElementById("toggleSummary").checked;
+    const priceContainer = document.getElementById("summaryPriceContainer");
+    if (priceContainer) {
+      if (showSummary) {
+        priceContainer.style.display = "flex";
+      } else {
+        priceContainer.style.display = "none";
+      }
+    }
+    debouncedSave();
+  }
+
+  function handleManualKrwToggle() {
+    showManualKrw = document.getElementById("toggleManualKrw").checked;
+    const manualInputs = document.querySelectorAll(".item-manual-krw");
+    manualInputs.forEach(input => {
+      if (showManualKrw) input.classList.remove("manual-krw-hidden");
+      else input.classList.add("manual-krw-hidden");
+    });
+    debouncedSave();
+  }
+
+  function handleStockChange(selectElem) {
+    debouncedSave();
+  }
+
+  function getSortedCategories() {
+    const normalCats = categories.filter(c => c !== "기타");
+    return [...normalCats, "기타"];
+  }
+
+  function updateFilterOptions() {
+    const charSelect = document.getElementById("filterChar");
+    const catSelect = document.getElementById("filterCat");
+
+    const curChar = charSelect.value || "ALL";
+    const curCat = catSelect.value || "ALL";
+
+    charSelect.innerHTML = `<option value="ALL">전체</option>` + 
+      CHARACTERS.map(c => `<option value="${c}" ${c === curChar ? 'selected' : ''}>${c}</option>`).join("");
+
+    catSelect.innerHTML = `<option value="ALL">전체</option>` + 
+      getSortedCategories().map(c => `<option value="${c}" ${c === curCat ? 'selected' : ''}>${c}</option>`).join("");
+
+    updateStickyHeaderOffset();
+  }
+
+  function debounceApplyFilters() {
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(() => {
+      applyFilters();
+    }, 150);
+  }
+
+  function toggleSelectAll(masterCheckbox) {
+    const visibleCheckboxes = document.querySelectorAll("#goodsTableBody tr:not(.hidden-row) .row-checkbox");
+    visibleCheckboxes.forEach(cb => {
+      cb.checked = masterCheckbox.checked;
+    });
+    calculateTotalsOnly();
+    debouncedSave();
+  }
+
+  function deleteSelectedRows() {
+    const checkedRows = document.querySelectorAll("#goodsTableBody tr .row-checkbox:checked");
+    if (checkedRows.length === 0) {
+      showToast("선택된 굿즈가 없습니다.");
+      return;
+    }
+    if (confirm(`선택한 ${checkedRows.length}개의 굿즈를 삭제하시겠습니까?`)) {
+      recordHistorySnapshot();
+      checkedRows.forEach(cb => cb.closest("tr").remove());
+      document.getElementById("selectAllCheckbox").checked = false;
+      applyFilters();
+      debouncedSave();
+      showToast(`${checkedRows.length}개 항목이 삭제되었습니다.`);
+    }
+  }
+
+  function resetAllData() {
+    const confirmMsg = "정말 모든 장르와 굿즈 데이터를 초기화하시겠습니까?\n이 작업은 되돌릴 수 없으며 모든 기록이 영구적으로 삭제됩니다!";
+    if (confirm(confirmMsg)) {
+      const doubleCheck = prompt("초기화를 진행하려면 '초기화' 라고 정확히 입력해주세요.");
+      if (doubleCheck === "초기화") {
+        localStorage.removeItem(STORAGE_KEY);
+        genresData = {
+          "기본 장르": {
+            characters: [...DEFAULT_CHARACTERS],
+            charColors: { ...DEFAULT_COLORS },
+            categories: [...DEFAULT_CATEGORIES],
+            items: [],
+            manualOrder: []
+          }
+        };
+        currentGenre = "기본 장르";
+        undoStack = [];
+        redoStack = [];
+        init();
+        showToast("모든 데이터가 초기화되었습니다.");
+      } else {
+        showToast("초기화가 취소되었습니다.");
+      }
+    }
+  }
+
+  function handleSortChange() {
+    const sortVal = document.getElementById("sortOption").value;
+    const tbody = document.getElementById("goodsTableBody");
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+
+    if (sortVal === "default") {
+      const manualOrder = genresData[currentGenre].manualOrder;
+      if (manualOrder && manualOrder.length > 0) {
+        const orderMap = new Map();
+        manualOrder.forEach((id, idx) => orderMap.set(id, idx));
+        rows.sort((a, b) => (orderMap.get(a.dataset.rowId) ?? 9999) - (orderMap.get(b.dataset.rowId) ?? 9999));
+        rows.forEach(r => tbody.appendChild(r));
+      }
+      applyFilters();
+      return;
+    }
+
+    recordHistorySnapshot();
+
+    rows.sort((a, b) => {
+      const priceA = parseFloat(a.querySelector(".item-price").value) || 0;
+      const priceB = parseFloat(b.querySelector(".item-price").value) || 0;
+      const countA = parseInt(a.querySelector(".item-count").value) || 1;
+      const countB = parseInt(b.querySelector(".item-count").value) || 1;
+      const charA = a.querySelector(".item-char").value;
+      const charB = b.querySelector(".item-char").value;
+      const dateA = a.querySelector(".item-date").value || "";
+      const dateB = b.querySelector(".item-date").value || "";
+      const eventA = a.querySelector(".item-event").value || "";
+      const eventB = b.querySelector(".item-event").value || "";
+
+      if (sortVal === "dateDesc") return dateB.localeCompare(dateA);
+      if (sortVal === "dateAsc") return dateA.localeCompare(dateB);
+      if (sortVal === "event") return eventA.localeCompare(eventB);
+      if (sortVal === "priceDesc") return (priceB * countB) - (priceA * countA);
+      if (sortVal === "priceAsc") return (priceA * countA) - (priceB * countB);
+      if (sortVal === "count") return countB - countA;
+      if (sortVal === "char") {
+        const idxA = CHARACTERS.indexOf(charA);
+        const idxB = CHARACTERS.indexOf(charB);
+        return (idxA !== -1 ? idxA : 999) - (idxB !== -1 ? idxB : 999);
+      }
+      return 0;
+    });
+
+    rows.forEach(r => tbody.appendChild(r));
+    applyFilters();
+    debouncedSave();
+  }
+
+  function toggleViewMode() {
+    isGalleryMode = !isGalleryMode;
+    const btn = document.getElementById("btnViewToggle");
+    const tableView = document.getElementById("tableView");
+    const galleryView = document.getElementById("galleryView");
+
+    if (isGalleryMode) {
+      btn.textContent = "목록보기";
+      tableView.style.display = "none";
+      galleryView.classList.add("show");
+      renderGallery();
+    } else {
+      btn.textContent = "이미지 보기";
+      tableView.style.display = "block";
+      galleryView.classList.remove("show");
+    }
+    updateStickyHeaderOffset();
+  }
+
+  function renderGallery() {
+    const gallery = document.getElementById("galleryView");
+    const rows = document.querySelectorAll("#goodsTableBody tr:not(.hidden-row)");
+    const rate = parseFloat(document.getElementById("exchangeRate").value) || 0;
+
+    gallery.innerHTML = Array.from(rows).map((tr, index) => {
+      const indexNum = index + 1;
+      const img = tr.querySelector(".image-preview-wrapper img");
+      const imgSrc = img ? img.src : "";
+      const charVal = tr.querySelector(".item-char").value;
+      const catVal = tr.querySelector(".item-cat").value;
+      const officialVal = tr.querySelector(".item-official").value;
+      const stockVal = tr.querySelector(".item-stock").value;
+      const etaVal = tr.querySelector(".item-eta").value;
+      const isOpened = tr.querySelector(".item-opened").checked;
+      const dateVal = tr.querySelector(".item-date").value;
+      const eventVal = tr.querySelector(".item-event").value;
+      const itemMemoVal = tr.querySelector(".item-memo").value;
+      const nameVal = tr.querySelector(".item-name").value || "이름 없음";
+      const priceVal = parseFloat(tr.querySelector(".item-price").value) || 0;
+      const manualKrwVal = parseFloat(tr.querySelector(".item-manual-krw").value) || 0;
+      const countVal = parseInt(tr.querySelector(".item-count").value) || 1;
+      const lineCny = priceVal * countVal;
+      const lineKrw = showManualKrw && manualKrwVal > 0 ? manualKrwVal * countVal : Math.round(lineCny * rate);
+
+      return `
+        <div class="gallery-card">
+          <div class="gallery-img-box" onclick="${imgSrc ? `openLightbox('${imgSrc}')` : ''}">
+            ${imgSrc ? `<img src="${imgSrc}">` : `<span style="font-size: 0.8rem; color: #94a3b8;">이미지 없음</span>`}
+            <div class="gallery-badges">
+              <span class="badge-tag" style="color: ${charColors[charVal] || '#0f172a'};">${charVal}</span>
+              <span class="badge-tag">${catVal}</span>
+            </div>
+            <div class="gallery-index-tag">#${indexNum}</div>
+          </div>
+          <div class="gallery-info">
+            <div class="gallery-name" title="${nameVal}">${nameVal}</div>
+            ${eventVal ? `<div class="gallery-event" title="${eventVal}">${eventVal}</div>` : ''}
+            ${itemMemoVal ? `<div style="font-size: 0.75rem; color: #d97706; background: #fffbeb; padding: 2px 6px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px;">💡 ${itemMemoVal}</div>` : ''}
+            <div class="gallery-meta">${officialVal} · ${stockVal} · ${isOpened ? '개봉' : '미개봉'} · ${countVal}개 ${showDate && dateVal ? `· 구매:${dateVal}` : ''} ${showEta && etaVal ? `· 수령:${etaVal}` : ''}</div>
+            <div class="gallery-price">
+              <span>${currencySym} ${lineCny.toFixed(2)}</span>
+              <span class="gallery-krw-text ${showKrw ? '' : 'krw-hidden'}">≈ ₩${lineKrw.toLocaleString()}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function calculateTotalsOnly() {
+    const rate = parseFloat(document.getElementById("exchangeRate").value) || 0;
+    const rows = document.querySelectorAll("#goodsTableBody tr:not(.hidden-row)");
+    
+    let totalItemCount = 0;
+    let finalTotalCny = 0;
+    let hasChecked = false;
+
+    let checkedItemCount = 0;
+    let checkedTotalCny = 0;
+    let checkedCount = 0;
+
+    rows.forEach(tr => {
+      const isChecked = tr.querySelector(".row-checkbox").checked;
+      const price = parseFloat(tr.querySelector(".item-price").value) || 0;
+      const manualKrw = parseFloat(tr.querySelector(".item-manual-krw").value) || 0;
+      const count = parseInt(tr.querySelector(".item-count").value) || 1;
+      
+      let effectivePrice = price;
+      if (showManualKrw && manualKrw > 0) {
+        effectivePrice = manualKrw / (rate || 1);
+      }
+      const lineTotal = effectivePrice * count;
+
+      totalItemCount += count;
+      finalTotalCny += lineTotal;
+
+      if (isChecked) {
+        hasChecked = true;
+        checkedCount++;
+        checkedItemCount += count;
+        checkedTotalCny += lineTotal;
+      }
+    });
+
+    const summaryLabel = document.getElementById("summaryLabel");
+    if (summaryLabel) {
+      summaryLabel.textContent = hasChecked ? "선택 수량:" : "총 수량:";
+    }
+
+    const displayCount = hasChecked ? checkedItemCount : totalItemCount;
+    const displayTotalCny = hasChecked ? checkedTotalCny : finalTotalCny;
+
+    document.getElementById("totalCount").textContent = displayCount;
+    document.getElementById("totalPriceCny").textContent = displayTotalCny.toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    const totalKrw = Math.round(displayTotalCny * rate);
+    document.getElementById("totalPriceKrw").textContent = `(약 ₩ ${totalKrw.toLocaleString()})`;
+
+    const masterCheckbox = document.getElementById("selectAllCheckbox");
+    if (rows.length > 0 && checkedCount === rows.length) {
+      masterCheckbox.checked = true;
+      masterCheckbox.indeterminate = false;
+    } else if (checkedCount > 0 && checkedCount < rows.length) {
+      masterCheckbox.checked = false;
+      masterCheckbox.indeterminate = true;
+    } else {
+      masterCheckbox.checked = false;
+      masterCheckbox.indeterminate = false;
+    }
+  }
+
+  function applyFilters() {
+    const selectedChar = document.getElementById("filterChar").value;
+    const selectedCat = document.getElementById("filterCat").value;
+    const selectedOfficial = document.getElementById("filterOfficial").value;
+    const selectedStock = document.getElementById("filterStock").value;
+    const selectedOpened = document.getElementById("filterOpened").value;
+    const searchQuery = document.getElementById("filterSearch").value.trim().toLowerCase();
+    const rate = parseFloat(document.getElementById("exchangeRate").value) || 0;
+
+    const rows = document.querySelectorAll("#goodsTableBody tr");
+    let currentVisibleNumber = 1;
+
+    rows.forEach(tr => {
+      const charVal = tr.querySelector(".item-char").value;
+      const catVal = tr.querySelector(".item-cat").value;
+      const officialVal = tr.querySelector(".item-official").value;
+      const stockVal = tr.querySelector(".item-stock").value;
+      const isOpened = tr.querySelector(".item-opened").checked;
+      const eventVal = tr.querySelector(".item-event").value.toLowerCase();
+      const itemMemoVal = tr.querySelector(".item-memo").value.toLowerCase();
+      const nameVal = tr.querySelector(".item-name").value.toLowerCase();
+      const unitPrice = parseFloat(tr.querySelector(".item-price").value) || 0;
+      const manualKrw = parseFloat(tr.querySelector(".item-manual-krw").value) || 0;
+      const count = parseInt(tr.querySelector(".item-count").value) || 1;
+      
+      let effectivePrice = unitPrice;
+      if (showManualKrw && manualKrw > 0) {
+        effectivePrice = manualKrw / (rate || 1);
+      }
+      const lineTotalCny = effectivePrice * count;
+
+      const krwBadge = tr.querySelector(".krw-badge");
+      const indexCell = tr.querySelector(".row-index");
+
+      const lineKrw = (showManualKrw && manualKrw > 0) ? manualKrw : Math.round(lineTotalCny * rate);
+      if (krwBadge) {
+        krwBadge.textContent = `₩${lineKrw.toLocaleString()}`;
+      }
+
+      const charMatch = (selectedChar === "ALL" || charVal === selectedChar);
+      const catMatch = (selectedCat === "ALL" || catVal === selectedCat);
+      const officialMatch = (selectedOfficial === "ALL" || officialVal === selectedOfficial);
+      const stockMatch = (selectedStock === "ALL" || stockVal === selectedStock);
+      const openedMatch = (selectedOpened === "ALL" || (selectedOpened === "OPENED" && isOpened) || (selectedOpened === "UNOPENED" && !isOpened));
+      const searchMatch = (!searchQuery || nameVal.includes(searchQuery) || eventVal.includes(searchQuery) || itemMemoVal.includes(searchQuery));
+
+      if (charMatch && catMatch && officialMatch && stockMatch && openedMatch && searchMatch) {
+        tr.classList.remove("hidden-row");
+        if (indexCell) {
+          indexCell.textContent = currentVisibleNumber++;
+        }
+      } else {
+        tr.classList.add("hidden-row");
+      }
+    });
+
+    calculateTotalsOnly();
+    handleKrwToggle();
+    updateDateColumnVisibility();
+    handleSummaryToggle();
+    if (isGalleryMode) renderGallery();
+    updateStickyHeaderOffset();
+  }
+
+  function setupTableEventDelegation() {
+    const tbody = document.getElementById("goodsTableBody");
+
+    tbody.addEventListener("input", (e) => {
+      const target = e.target;
+      const tr = target.closest("tr");
+      if (!tr) return;
+
+      if (target.classList.contains("item-price") || target.classList.contains("item-count") || target.classList.contains("item-manual-krw") || target.classList.contains("item-memo")) {
+        if (target.classList.contains("item-price") || target.classList.contains("item-count") || target.classList.contains("item-manual-krw")) {
+          const rate = parseFloat(document.getElementById("exchangeRate").value) || 0;
+          const unitPrice = parseFloat(tr.querySelector(".item-price").value) || 0;
+          const manualKrw = parseFloat(tr.querySelector(".item-manual-krw").value) || 0;
+          const count = parseInt(tr.querySelector(".item-count").value) || 1;
+          
+          let effectivePrice = unitPrice;
+          if (showManualKrw && manualKrw > 0) {
+            effectivePrice = manualKrw / (rate || 1);
+          }
+          const lineKrw = (showManualKrw && manualKrw > 0) ? manualKrw : Math.round(effectivePrice * count * rate);
+          
+          const krwBadge = tr.querySelector(".krw-badge");
+          if (krwBadge) krwBadge.textContent = `₩${lineKrw.toLocaleString()}`;
+          calculateTotalsOnly();
+        }
+      }
+
+      debouncedSave();
+    });
+
+    tbody.addEventListener("change", (e) => {
+      const target = e.target;
+      const tr = target.closest("tr");
+      if (!tr) return;
+
+      recordHistorySnapshot();
+
+      if (target.classList.contains("item-char")) {
+        lastSelectedCharacter = target.value;
+        tr.style.backgroundColor = hexToRgba(charColors[target.value] || "#4f46e5");
+      }
+
+      if (target.classList.contains("row-checkbox")) {
+        calculateTotalsOnly();
+      }
+
+      if (target.classList.contains("item-opened")) {
+        const filterVal = document.getElementById("filterOpened").value;
+        if (filterVal !== "ALL") {
+          applyFilters();
+        }
+      }
+
+      debouncedSave();
+      if (isGalleryMode) renderGallery();
+    });
+  }
+
+  function addRow(data = {}, targetNextRow = null, skipHistory = false) {
+    if (!skipHistory && !isHistoryAction) {
+      recordHistorySnapshot();
+    }
+
+    const tbody = document.getElementById("goodsTableBody");
+    const tr = document.createElement("tr");
+    tr.dataset.rowId = data.id || ('row_' + Math.random().toString(36).substr(2, 9));
+
+    const defaultChar = data.character || lastSelectedCharacter || CHARACTERS[0];
+    const sortedCats = getSortedCategories();
+    const defaultCat = data.category || sortedCats[0];
+    const defaultOfficial = data.official || "공식";
+    const defaultStock = data.stock || "현물";
+    const defaultEta = data.eta || "";
+    const defaultOpened = !!data.isOpened;
+    const defaultDate = data.date || "";
+    const defaultEvent = data.event || "";
+    const defaultItemMemo = data.itemMemo !== undefined ? data.itemMemo : (data.memo || "");
+    const defaultManualKrw = data.manualKrw !== undefined ? data.manualKrw : "";
+    const defaultCount = data.count !== undefined ? data.count : 1;
+    const isChecked = !!data.checked;
+
+    tr.style.backgroundColor = hexToRgba(charColors[defaultChar] || "#4f46e5");
+
+    tr.addEventListener("mouseenter", () => { lastActiveRow = tr; });
+    tr.addEventListener("focusin", () => { lastActiveRow = tr; });
+
+    const charOptions = CHARACTERS.map(c => 
+      `<option value="${c}" ${c === defaultChar ? 'selected' : ''} title="${c}">${c}</option>`
+    ).join("");
+
+    const catOptions = sortedCats.map(c => 
+      `<option value="${c}" ${c === defaultCat ? 'selected' : ''}>${c}</option>`
+    ).join("");
+
+    const hasImg = !!data.image;
+
+    tr.innerHTML = `
+      <td class="col-drag drag-handle" draggable="true" title="잡고 드래그하여 순서 변경">☰</td>
+      <td class="col-idx row-index"></td>
+      <td class="col-check">
+        <input type="checkbox" class="row-checkbox" ${isChecked ? 'checked' : ''}>
+      </td>
+      <td class="col-img">
+        <div class="image-cell ${hasImg ? 'has-image' : ''}">
+          <button class="btn-img-delete" title="이미지 삭제" onclick="deleteImage(this)"></button>
+          <div class="image-preview-wrapper" tabindex="0" title="클릭: 선택 (Ctrl+V 붙여넣기) / 더블클릭: 파일 찾기" 
+               onclick="handleImageWrapperClick(this)" ondblclick="handleImageWrapperDblClick(this)">
+            ${hasImg ? `<img src="${data.image}">` : `<span>사진<br>등록</span>`}
+          </div>
+          <input type="file" class="image-input" accept="image/*" onchange="startImageCrop(this)">
+        </div>
+      </td>
+      <td class="col-char">
+        <select class="item-char" title="${defaultChar}" onchange="this.title=this.value">
+          ${charOptions}
+        </select>
+      </td>
+      <td class="col-cat">
+        <select class="item-cat">
+          ${catOptions}
+        </select>
+      </td>
+      <td class="col-official">
+        <select class="item-official">
+          <option value="공식" ${defaultOfficial === '공식' ? 'selected' : ''}>공식</option>
+          <option value="비공식" ${defaultOfficial === '비공식' ? 'selected' : ''}>비공식</option>
+        </select>
+      </td>
+      <td class="col-stock">
+        <select class="item-stock" onchange="handleStockChange(this)">
+          <option value="현물" ${defaultStock === '현물' ? 'selected' : ''}>현물</option>
+          <option value="비현물" ${defaultStock === '비현물' ? 'selected' : ''}>비현물</option>
+        </select>
+      </td>
+      <td class="col-opened" style="text-align: center;">
+        <input type="checkbox" class="item-opened" ${defaultOpened ? 'checked' : ''} title="개봉 여부 (체크: 개봉 / 미체크: 미개봉)">
+      </td>
+      <td class="col-date">
+        <div class="date-cell-wrapper">
+          <input type="${defaultDate ? 'date' : 'text'}" class="custom-date-input item-date" style="display: ${showDate ? 'block' : 'none'};" placeholder="구매 날짜" value="${defaultDate}" title="구매 날짜" onfocus="this.type='date'" onblur="if(!this.value) this.type='text'">
+          <input type="${defaultEta ? 'date' : 'text'}" class="custom-date-input item-eta ${showEta ? '' : 'eta-hidden'}" placeholder="수령 날짜" value="${defaultEta}" title="수령 날짜" onfocus="this.type='date'" onblur="if(!this.value) this.type='text'">
+        </div>
+      </td>
+      <td class="col-event">
+        <input type="text" class="item-event" placeholder="시리즈명" value="${defaultEvent}">
+      </td>
+      <td class="col-name">
+        <input type="text" class="item-name" placeholder="굿즈 이름 또는 상세" value="${data.name || ''}">
+      </td>
+      <td style="text-align: center;">
+        <div class="memo-container">
+          <button type="button" class="memo-trigger-btn" onclick="toggleMemoPopup(this)">메모 ▾</button>
+          <div class="memo-popup">
+            <textarea class="item-memo" placeholder="굿즈별 메모를 입력하세요..." oninput="debouncedSave()">${defaultItemMemo}</textarea>
+          </div>
+        </div>
+      </td>
+      <td class="col-price">
+        <div class="price-input-wrapper">
+          <div class="price-input-main">
+            <input type="number" class="item-price" step="0.01" min="0" placeholder="가격" value="${data.price !== undefined ? data.price : ''}">
+            <span class="krw-badge krw-elem">₩0</span>
+          </div>
+          <input type="number" class="item-manual-krw ${showManualKrw ? '' : 'manual-krw-hidden'}" step="1" min="0" placeholder="구매 당시 원화 (선택)" value="${defaultManualKrw}">
+        </div>
+      </td>
+      <td class="col-count">
+        <input type="number" class="item-count" min="1" step="1" value="${defaultCount}" title="수량">
+      </td>
+      <td class="col-actions" style="text-align: center;">
+        <div class="row-actions">
+          <button class="btn-row-action btn-copy" title="항목 복사" onclick="duplicateRow(this)">복사</button>
+          <button class="btn-row-action btn-delete-row" title="행 삭제" onclick="removeRow(this)">✕</button>
+        </div>
+      </td>
+    `;
+
+    addDragEvents(tr);
+    if (targetNextRow) {
+      tbody.insertBefore(tr, targetNextRow.nextSibling);
+    } else {
+      tbody.appendChild(tr);
+    }
+
+    genresData[currentGenre].manualOrder = Array.from(tbody.children).map(r => r.dataset.rowId);
+
+    applyFilters();
+    debouncedSave();
+  }
+
+  function duplicateRow(btn) {
+    recordHistorySnapshot();
+    const originRow = btn.closest("tr");
+    const imgElem = originRow.querySelector(".image-preview-wrapper img");
+    
+    const rowData = {
+      image: imgElem ? imgElem.src : "",
+      character: originRow.querySelector(".item-char").value,
+      category: originRow.querySelector(".item-cat").value,
+      official: originRow.querySelector(".item-official").value,
+      stock: originRow.querySelector(".item-stock").value,
+      eta: originRow.querySelector(".item-eta").value,
+      isOpened: originRow.querySelector(".item-opened").checked,
+      date: originRow.querySelector(".item-date").value,
+      event: originRow.querySelector(".item-event").value,
+      itemMemo: originRow.querySelector(".item-memo").value,
+      name: originRow.querySelector(".item-name").value,
+      price: originRow.querySelector(".item-price").value,
+      manualKrw: originRow.querySelector(".item-manual-krw").value,
+      count: parseInt(originRow.querySelector(".item-count").value) || 1,
+      checked: originRow.querySelector(".row-checkbox").checked
+    };
+
+    addRow(rowData, originRow, true);
+    showToast("굿즈 항목이 복제되었습니다.");
+  }
+
+  function handleImageWrapperClick(wrapper) {
+    const img = wrapper.querySelector("img");
+    if (img && img.src) {
+      openLightbox(img.src);
+    } else {
+      wrapper.focus();
+      lastActiveRow = wrapper.closest("tr");
+    }
+  }
+
+  function handleImageWrapperDblClick(wrapper) {
+    const img = wrapper.querySelector("img");
+    if (!img) {
+      const fileInput = wrapper.parentElement.querySelector(".image-input");
+      fileInput.click();
+    }
+  }
+
+  function setupClipboardPaste() {
+    window.addEventListener("paste", function(e) {
+      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+      let blob = null;
+
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf("image") === 0) {
+          blob = items[i].getAsFile();
+          break;
+        }
+      }
+
+      if (blob !== null) {
+        let targetRow = lastActiveRow;
+        const activeElem = document.activeElement;
+        if (activeElem && activeElem.closest("tr")) {
+          targetRow = activeElem.closest("tr");
+        }
+
+        if (!targetRow) {
+          const rows = document.querySelectorAll("#goodsTableBody tr");
+          if (rows.length > 0) targetRow = rows[rows.length - 1];
+        }
+
+        if (targetRow) {
+          const targetCell = targetRow.querySelector(".image-cell");
+          if (targetCell) {
+            e.preventDefault();
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+              openCropModalWithImage(targetCell, evt.target.result);
+              showToast("붙여넣은 이미지를 불러왔습니다.");
+            };
+            reader.readAsDataURL(blob);
+          }
+        }
+      }
+    });
+  }
+
+  function startImageCrop(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        openCropModalWithImage(input.parentElement, e.target.result);
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+    input.value = "";
+  }
+
+  function openCropModalWithImage(targetCell, src) {
+    currentTargetWrapper = targetCell;
+    const cropTargetImage = document.getElementById("cropTargetImage");
+    cropTargetImage.src = src;
+
+    document.getElementById("cropModal").style.display = "flex";
+
+    if (currentCropper) {
+      currentCropper.destroy();
+    }
+
+    currentCropper = new Cropper(cropTargetImage, {
+      aspectRatio: NaN,
+      viewMode: 1,
+      autoCropArea: 1.0,
+      responsive: true
+    });
+  }
+
+  function applyCrop() {
+    if (!currentCropper || !currentTargetWrapper) return;
+    recordHistorySnapshot();
+
+    const croppedCanvas = currentCropper.getCroppedCanvas({
+      maxWidth: 900,
+      maxHeight: 900
+    });
+
+    const croppedDataUrl = croppedCanvas.toDataURL("image/jpeg", 0.85);
+    const wrapper = currentTargetWrapper.querySelector(".image-preview-wrapper");
+    wrapper.innerHTML = `<img src="${croppedDataUrl}">`;
+    currentTargetWrapper.classList.add("has-image");
+
+    closeCropModal();
+    debouncedSave();
+    showToast("이미지가 성공적으로 저장되었습니다.");
+    if (isGalleryMode) renderGallery();
+  }
+
+  function closeCropModal() {
+    document.getElementById("cropModal").style.display = "none";
+    if (currentCropper) {
+      currentCropper.destroy();
+      currentCropper = null;
+    }
+    currentTargetWrapper = null;
+  }
+
+  function deleteImage(btn) {
+    recordHistorySnapshot();
+    const cell = btn.parentElement;
+    const wrapper = cell.querySelector(".image-preview-wrapper");
+    wrapper.innerHTML = `<span>사진<br>등록</span>`;
+    cell.classList.remove("has-image");
+    debouncedSave();
+    showToast("사진이 삭제되었습니다.");
+    if (isGalleryMode) renderGallery();
+  }
+
+  function openLightbox(src) {
+    const modal = document.getElementById("lightboxModal");
+    const img = document.getElementById("lightboxImage");
+    img.src = src;
+    modal.style.display = "flex";
+  }
+
+  function closeLightbox() {
+    document.getElementById("lightboxModal").style.display = "none";
+  }
+
+  function removeRow(btn) {
+    recordHistorySnapshot();
+    btn.closest("tr").remove();
+    
+    const tbody = document.getElementById("goodsTableBody");
+    genresData[currentGenre].manualOrder = Array.from(tbody.children).map(r => r.dataset.rowId);
+
+    applyFilters();
+    debouncedSave();
+    showToast("항목이 삭제되었습니다.");
+  }
+
+  let draggedRow = null;
+
+  function addDragEvents(row) {
+    const handle = row.querySelector(".drag-handle");
+    if (!handle) return;
+
+    handle.addEventListener("dragstart", (e) => {
+      recordHistorySnapshot();
+      draggedRow = row;
+
+      const rows = Array.from(document.querySelectorAll("#goodsTableBody tr"));
+      const checkedRows = rows.filter(r => r.querySelector(".row-checkbox").checked);
+
+      if (checkedRows.length > 0 && checkedRows.includes(row)) {
+        checkedRows.forEach(r => r.classList.add("dragging"));
+      } else {
+        row.classList.add("dragging");
+      }
+
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", "");
+
+      const dragGhost = document.createElement("div");
+      dragGhost.style.position = "absolute";
+      dragGhost.style.top = "-1000px";
+      dragGhost.style.padding = "8px 16px";
+      dragGhost.style.background = "rgba(79, 70, 229, 0.9)";
+      dragGhost.style.color = "#ffffff";
+      dragGhost.style.fontSize = "0.86rem";
+      dragGhost.style.fontWeight = "700";
+      dragGhost.style.borderRadius = "8px";
+      dragGhost.style.boxShadow = "0 8px 16px rgba(0,0,0,0.25)";
+      dragGhost.style.pointerEvents = "none";
+      dragGhost.textContent = "선택한 굿즈 이동 중...";
+      document.body.appendChild(dragGhost);
+      e.dataTransfer.setDragImage(dragGhost, 30, 20);
+      setTimeout(() => document.body.removeChild(dragGhost), 0);
+    });
+
+    handle.addEventListener("dragend", () => {
+      document.querySelectorAll("tbody tr").forEach(r => {
+        r.classList.remove("dragging");
+        r.classList.remove("drag-over");
+      });
+      draggedRow = null;
+      applyFilters();
+      debouncedSave();
+    });
+
+    row.addEventListener("dragover", (e) => {
+      if (!draggedRow) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      const targetRow = e.target.closest("tr");
+      if (targetRow && targetRow !== draggedRow) {
+        document.querySelectorAll("tbody tr").forEach(r => r.classList.remove("drag-over"));
+        targetRow.classList.add("drag-over");
+      }
+    });
+
+    row.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const targetRow = e.target.closest("tr");
+      if (targetRow && targetRow !== draggedRow) {
+        const tbody = document.getElementById("goodsTableBody");
+        const rows = Array.from(tbody.children);
+
+        const checkedRows = rows.filter(r => r.querySelector(".row-checkbox").checked);
+        if (checkedRows.length > 0 && checkedRows.includes(draggedRow)) {
+          const isMovingDown = rows.indexOf(draggedRow) < rows.indexOf(targetRow);
+          
+          if (isMovingDown) {
+            checkedRows.reverse().forEach(r => {
+              tbody.insertBefore(r, targetRow.nextSibling);
+            });
+          } else {
+            checkedRows.forEach(r => {
+              tbody.insertBefore(r, targetRow);
+            });
+          }
+        } else {
+          const draggedIndex = rows.indexOf(draggedRow);
+          const targetIndex = rows.indexOf(targetRow);
+          if (draggedIndex < targetIndex) {
+            tbody.insertBefore(draggedRow, targetRow.nextSibling);
+          } else {
+            tbody.insertBefore(draggedRow, targetRow);
+          }
+        }
+      }
+      document.querySelectorAll("tbody tr").forEach(r => {
+        r.classList.remove("dragging");
+        r.classList.remove("drag-over");
+      });
+      
+      const tbody = document.getElementById("goodsTableBody");
+      genresData[currentGenre].manualOrder = Array.from(tbody.children).map(r => r.dataset.rowId);
+
+      const sortElem = document.getElementById("sortOption");
+      if (sortElem) sortElem.value = "default";
+
+      applyFilters();
+      debouncedSave();
+    });
+  }
+
+  function getPayload() {
+    syncCurrentGenreItems();
+    return {
+      genresData: genresData,
+      currentGenre: currentGenre,
+      currencyCode: currencyCode,
+      currencySymbol: currencySym,
+      exchangeRate: document.getElementById("exchangeRate").value,
+      showKrw: document.getElementById("toggleKrw").checked,
+      showDate: document.getElementById("toggleDate").checked,
+      showEta: document.getElementById("toggleEta").checked,
+      showSummary: document.getElementById("toggleSummary").checked,
+      showManualKrw: document.getElementById("toggleManualKrw").checked,
+      savedAt: new Date().toISOString()
+    };
+  }
+
+  function recordHistorySnapshot(isInitial = false) {
+    if (isHistoryAction) return;
+    syncCurrentGenreItems();
+    const currentPayload = JSON.stringify(getPayload());
+
+    if (undoStack.length > 0 && undoStack[undoStack.length - 1] === currentPayload) {
+      return;
+    }
+
+    undoStack.push(currentPayload);
+    if (undoStack.length > MAX_HISTORY) {
+      undoStack.shift();
+    }
+
+    if (!isInitial) {
+      redoStack = [];
+    }
+
+    updateUndoRedoButtons();
+  }
+
+  function undo() {
+    if (undoStack.length <= 1) return;
+
+    isHistoryAction = true;
+    const currentState = undoStack.pop();
+    redoStack.push(currentState);
+
+    const prevState = undoStack[undoStack.length - 1];
+    restoreFromPayloadString(prevState);
+
+    isHistoryAction = false;
+    updateUndoRedoButtons();
+    showToast("이전 작업으로 되돌렸습니다.");
+  }
+
+  function redo() {
+    if (redoStack.length === 0) return;
+
+    isHistoryAction = true;
+    const nextState = redoStack.pop();
+    undoStack.push(nextState);
+
+    restoreFromPayloadString(nextState);
+
+    isHistoryAction = false;
+    updateUndoRedoButtons();
+    showToast("작업을 다시 실행했습니다.");
+  }
+
+  function updateUndoRedoButtons() {
+    const btnUndo = document.getElementById("btnUndo");
+    const btnRedo = document.getElementById("btnRedo");
+    const btnUndoFloat = document.getElementById("btnUndoFloat");
+    const btnRedoFloat = document.getElementById("btnRedoFloat");
+
+    const isDisabled = undoStack.length <= 1;
+    const isRedoDisabled = redoStack.length === 0;
+
+    if (btnUndo) btnUndo.disabled = isDisabled;
+    if (btnRedo) btnRedo.disabled = isRedoDisabled;
+    if (btnUndoFloat) btnUndoFloat.disabled = isDisabled;
+    if (btnRedoFloat) btnRedoFloat.disabled = isRedoDisabled;
+  }
+
+  function restoreFromPayloadString(payloadStr) {
+    try {
+      const data = JSON.parse(payloadStr);
+      if (data.genresData) genresData = data.genresData;
+      if (data.currentGenre && genresData[data.currentGenre]) {
+        currentGenre = data.currentGenre;
+      } else {
+        currentGenre = Object.keys(genresData)[0];
+      }
+
+      loadCurrentGenreSettings();
+      renderGenreTabs();
+      renderColorPickers();
+
+      if (data.currencyCode) {
+        currencyCode = data.currencyCode;
+        document.getElementById("currencySymbol").value = currencyCode;
+      }
+      if (data.currencySymbol) {
+        currencySym = data.currencySymbol;
+        document.getElementById("priceThLabel").textContent = `가격 (${currencySym})`;
+        document.getElementById("currSymbolLabel").textContent = currencySym;
+      }
+      if (data.exchangeRate) document.getElementById("exchangeRate").value = data.exchangeRate;
+      
+      if (data.showKrw !== undefined) {
+        document.getElementById("toggleKrw").checked = data.showKrw;
+        handleKrwToggle();
+      }
+      if (data.showDate !== undefined) {
+        document.getElementById("toggleDate").checked = data.showDate;
+        showDate = data.showDate;
+      }
+      if (data.showEta !== undefined) {
+        showEta = data.showEta;
+        const etaCheckbox = document.getElementById("toggleEta");
+        if (etaCheckbox) etaCheckbox.checked = showEta;
+      }
+      updateDateColumnVisibility();
+
+      if (data.showSummary !== undefined) {
+        document.getElementById("toggleSummary").checked = data.showSummary;
+        handleSummaryToggle();
+      }
+      if (data.showManualKrw !== undefined) {
+        document.getElementById("toggleManualKrw").checked = data.showManualKrw;
+        handleManualKrwToggle();
+      }
+
+      updateFilterOptions();
+      loadTableFromMemory();
+      debouncedSave();
+    } catch (e) {
+      console.warn("히스토리 복원 실패:", e);
+    }
+  }
+
+  function setupKeyboardShortcuts() {
+    window.addEventListener("keydown", (e) => {
+      const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+      const isCmdOrCtrl = isMac ? e.metaKey : e.ctrlKey;
+
+      if (isCmdOrCtrl && (e.key === "z" || e.key === "Z")) {
+        if (e.shiftKey) {
+          e.preventDefault();
+          redo();
+        } else {
+          e.preventDefault();
+          undo();
+        }
+      } else if (isCmdOrCtrl && (e.key === "y" || e.key === "Y")) {
+        e.preventDefault();
+        redo();
+      }
+    });
+  }
+
+  function debouncedSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveToLocalStorage();
+    }, 400);
+  }
+
+  function saveToLocalStorage() {
+    try {
+      syncCurrentGenreItems();
+      const payload = getPayload();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {
+      console.warn("LocalStorage 자동 저장 실패:", e);
+    }
+  }
+
+  function loadFromLocalStorage() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const data = JSON.parse(saved);
+
+        if (data.genresData) {
+          genresData = data.genresData;
+          if (data.currentGenre && genresData[data.currentGenre]) {
+            currentGenre = data.currentGenre;
+          } else {
+            currentGenre = Object.keys(genresData)[0];
+          }
+        } else if (data.genresData === undefined && (data.items || Array.isArray(data))) {
+          let itemsList = Array.isArray(data) ? data : (data.items || []);
+          genresData = {
+            "빛과밤의사랑": {
+              characters: data.characters || [...DEFAULT_CHARACTERS],
+              charColors: data.charColors || { ...DEFAULT_COLORS },
+              categories: data.categories || [...DEFAULT_CATEGORIES],
+              items: itemsList,
+              manualOrder: []
+            }
+          };
+          currentGenre = "빛과밤의사랑";
+        }
+
+        loadCurrentGenreSettings();
+        if (data.currencyCode) {
+          currencyCode = data.currencyCode;
+          document.getElementById("currencySymbol").value = currencyCode;
+        }
+        if (data.currencySymbol) {
+          currencySym = data.currencySymbol;
+          document.getElementById("priceThLabel").textContent = `가격 (${currencySym})`;
+          document.getElementById("currSymbolLabel").textContent = currencySym;
+        }
+        if (data.exchangeRate) document.getElementById("exchangeRate").value = data.exchangeRate;
+        
+        if (data.showKrw !== undefined) {
+          document.getElementById("toggleKrw").checked = data.showKrw;
+          handleKrwToggle();
+        }
+        if (data.showDate !== undefined) {
+          document.getElementById("toggleDate").checked = data.showDate;
+          showDate = data.showDate;
+        }
+        
+        if (data.showEta !== undefined) {
+          showEta = data.showEta;
+        } else {
+          showEta = false;
+        }
+        const etaCheckbox = document.getElementById("toggleEta");
+        if (etaCheckbox) etaCheckbox.checked = showEta;
+
+        updateDateColumnVisibility();
+
+        if (data.showSummary !== undefined) {
+          document.getElementById("toggleSummary").checked = data.showSummary;
+        }
+        if (data.showManualKrw !== undefined) {
+          document.getElementById("toggleManualKrw").checked = data.showManualKrw;
+          handleManualKrwToggle();
+        }
+
+        renderGenreTabs();
+        loadTableFromMemory();
+        handleSummaryToggle();
+        return;
+      }
+    } catch (e) {
+      console.warn("LocalStorage 불러오기 실패:", e);
+    }
+
+    showEta = false;
+    const etaCheckbox = document.getElementById("toggleEta");
+    if (etaCheckbox) etaCheckbox.checked = false;
+
+    renderGenreTabs();
+    loadTableFromMemory();
+    updateDateColumnVisibility();
+    handleSummaryToggle();
+  }
+
+  function exportData() {
+    const exportPayload = getPayload();
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const dateStr = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `굿즈리스트_전체백업_${dateStr}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("전체 백업 파일이 다운로드되었습니다.");
+  }
+
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const rawText = e.target.result;
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch (parseErr) {
+          alert("파일 내용이 올바른 JSON 형식이 아닙니다.");
+          return;
+        }
+
+        if (data.genresData) {
+          genresData = data.genresData;
+          if (data.currentGenre && genresData[data.currentGenre]) {
+            currentGenre = data.currentGenre;
+          } else {
+            currentGenre = Object.keys(genresData)[0];
+          }
+        } else if (data.items && Array.isArray(data.items)) {
+          let targetGenreName = "빛과밤의사랑";
+          genresData = {
+            [targetGenreName]: {
+              characters: data.characters || [...DEFAULT_CHARACTERS],
+              charColors: data.charColors || { ...DEFAULT_COLORS },
+              categories: data.categories || [...DEFAULT_CATEGORIES],
+              items: data.items,
+              manualOrder: []
+            }
+          };
+          currentGenre = targetGenreName;
+        } else if (Array.isArray(data)) {
+          genresData = {
+            "기본 장르": {
+              characters: [...DEFAULT_CHARACTERS],
+              charColors: { ...DEFAULT_COLORS },
+              categories: [...DEFAULT_CATEGORIES],
+              items: data,
+              manualOrder: []
+            }
+          };
+          currentGenre = "기본 장르";
+        } else {
+          genresData = {
+            "기본 장르": {
+              characters: [...DEFAULT_CHARACTERS],
+              charColors: { ...DEFAULT_COLORS },
+              categories: [...DEFAULT_CATEGORIES],
+              items: data.items || [],
+              manualOrder: []
+            }
+          };
+          currentGenre = "기본 장르";
+        }
+
+        loadCurrentGenreSettings();
+        if (data.currencyCode) {
+          currencyCode = data.currencyCode;
+          document.getElementById("currencySymbol").value = currencyCode;
+        }
+        if (data.currencySymbol) {
+          currencySym = data.currencySymbol;
+          document.getElementById("priceThLabel").textContent = `가격 (${currencySym})`;
+          document.getElementById("currSymbolLabel").textContent = currencySym;
+        }
+        if (data.exchangeRate) document.getElementById("exchangeRate").value = data.exchangeRate;
+        
+        if (data.showKrw !== undefined) {
+          document.getElementById("toggleKrw").checked = data.showKrw;
+          handleKrwToggle();
+        }
+        if (data.showDate !== undefined) {
+          document.getElementById("toggleDate").checked = data.showDate;
+          showDate = data.showDate;
+        }
+        
+        showEta = false;
+        const etaCheckbox = document.getElementById("toggleEta");
+        if (etaCheckbox) etaCheckbox.checked = false;
+
+        updateDateColumnVisibility();
+
+        if (data.showSummary !== undefined) {
+          document.getElementById("toggleSummary").checked = data.showSummary;
+          handleSummaryToggle();
+        }
+        if (data.showManualKrw !== undefined) {
+          document.getElementById("toggleManualKrw").checked = data.showManualKrw;
+          handleManualKrwToggle();
+        }
+
+        renderGenreTabs();
+        renderColorPickers();
+        updateFilterOptions();
+        
+        loadTableFromMemory();
+        saveToLocalStorage();
+
+        recordHistorySnapshot(true);
+        showToast("백업 데이터를 성공적으로 불러왔습니다!");
+      } catch (err) {
+        console.error(err);
+        alert("백업 파일을 처리하는 중 오류가 발생했습니다.");
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = "";
+  }
+
+  init();
+</script>
+</body>
+</html>
